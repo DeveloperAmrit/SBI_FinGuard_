@@ -9,6 +9,7 @@ import (
 	"centralserver/middleware"
 
 	"github.com/joho/godotenv"
+	"github.com/rs/cors"
 	"github.com/supabase-community/supabase-go"
 )
 
@@ -90,6 +91,19 @@ func main() {
 		port = "8080"
 	}
 
+	// Setup CORS: Allow all origins and methods for now
+	c := cors.New(cors.Options{
+		AllowedOrigins:   []string{"*"},
+		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+		AllowedHeaders:   []string{"*"},
+		AllowCredentials: true,
+	})
+
+	handler := c.Handler(mux)
+
 	log.Printf("Central Server Manager (CSM) listening on port %s", port)
-	log.Fatal(http.ListenAndServe(":"+port, mux))
+	// Railway provides PORT or we fallback to 8080.
+	// Bind to 0.0.0.0 for Railway to easily route requests.
+	bindAddr := "0.0.0.0:" + port
+	log.Fatal(http.ListenAndServe(bindAddr, handler))
 }
