@@ -53,6 +53,38 @@ func main() {
 	userHandler := &handlers.UserHandler{Client: client}
 	mux.Handle("/api/users", middleware.AuthAndDeviceMiddleware(client, jwtSecret, userHandler))
 
+	// User Devices CRUD Handlers (protected)
+	userDeviceHandler := &handlers.UserDeviceHandler{Client: client}
+	mux.Handle("/api/user-devices", middleware.AuthAndDeviceMiddleware(client, jwtSecret, userDeviceHandler))
+
+	// Suspicious Profiles CRUD Handlers (protected)
+	suspiciousProfileHandler := &handlers.SuspiciousProfileHandler{Client: client}
+	mux.Handle("/api/suspicious-profiles", middleware.AuthAndDeviceMiddleware(client, jwtSecret, suspiciousProfileHandler))
+
+	// Suspicious URLs CRUD Handlers (protected)
+	suspiciousUrlHandler := &handlers.SuspiciousUrlHandler{Client: client}
+	mux.Handle("/api/suspicious-urls", middleware.AuthAndDeviceMiddleware(client, jwtSecret, suspiciousUrlHandler))
+
+	// Suspicious Numbers CRUD Handlers (protected)
+	suspiciousNumberHandler := &handlers.SuspiciousNumberHandler{Client: client}
+	mux.Handle("/api/suspicious-numbers", middleware.AuthAndDeviceMiddleware(client, jwtSecret, suspiciousNumberHandler))
+
+	// Suspicious APKs CRUD Handlers (protected)
+	suspiciousApkHandler := &handlers.SuspiciousApkHandler{Client: client}
+	mux.Handle("/api/suspicious-apks", middleware.AuthAndDeviceMiddleware(client, jwtSecret, suspiciousApkHandler))
+
+	// Frauds Described CRUD Handlers (protected)
+	fraudDescribedHandler := &handlers.FraudDescribedHandler{Client: client}
+	mux.Handle("/api/frauds-described", middleware.AuthAndDeviceMiddleware(client, jwtSecret, fraudDescribedHandler))
+
+	// NAE Stories CRUD Handlers (protected)
+	naeStoryHandler := &handlers.NaeStoryHandler{Client: client}
+	mux.Handle("/api/nae-stories", middleware.AuthAndDeviceMiddleware(client, jwtSecret, naeStoryHandler))
+
+	// NAE Questions CRUD Handlers (protected)
+	naeQuestionHandler := &handlers.NaeQuestionHandler{Client: client}
+	mux.Handle("/api/nae-questions", middleware.AuthAndDeviceMiddleware(client, jwtSecret, naeQuestionHandler))
+
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
