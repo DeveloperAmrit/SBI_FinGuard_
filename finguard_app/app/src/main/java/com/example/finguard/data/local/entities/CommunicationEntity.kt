@@ -19,6 +19,7 @@ data class CommunicationEntity(
     // Processing Pipeline Flags
     val processingStatus: String,   // 'PENDING', 'FILTERED', 'IDENTIFIED', 'URL_SCANNED', 'NLP_ANALYZED', 'COMPLETED', 'HALTED'
     val isSuspicious: Boolean,      // Flagged by Step 2 Filter
+    val isHistoricallySuspicious: Boolean = false, // Flagged if sender has previous suspicious records
     val isContact: Boolean,         // Flagged by Step 3 Contact Checker
     val isFraud: Boolean,           // Set immediately if known fraud, stops pipeline
     

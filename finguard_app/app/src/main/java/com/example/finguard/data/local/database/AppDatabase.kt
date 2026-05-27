@@ -6,11 +6,12 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.example.finguard.data.local.dao.CommunicationDao
 import com.example.finguard.data.local.entities.CommunicationEntity
+import com.example.finguard.data.local.entities.SafeBrowsingCacheEntity
 import com.example.finguard.data.local.entities.UrlEntity
 
 @Database(
-    entities = [CommunicationEntity::class, UrlEntity::class],
-    version = 1,
+    entities = [CommunicationEntity::class, UrlEntity::class, SafeBrowsingCacheEntity::class],
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -27,7 +28,9 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "finguard_database"
-                ).build()
+                )
+                .fallbackToDestructiveMigration()
+                .build()
                 INSTANCE = instance
                 instance
             }

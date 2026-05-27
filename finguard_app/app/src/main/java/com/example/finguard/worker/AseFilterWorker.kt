@@ -38,6 +38,12 @@ class AseFilterWorker(
                 // Run Deterministic Filter
                 val analysisResult = AseFilter.analyze(fullTextToAnalyze)
 
+                // Check if sender is already known to be suspicious from past messages
+                val pastSuspiciousCount = dao.countSuspiciousRecordsForSender(message.senderId, message.id)
+                val isHistoricallySuspicious = pastSuspiciousCount > 0
+
+                val finalSuspiciousFlag = analysisResult.isSuspicious
+
                 // Map URLs to DB Entities
                 val urlEntities = analysisResult.extractedUrls.map { rawUrl ->
                     UrlEntity(
@@ -57,14 +63,15 @@ class AseFilterWorker(
 
                 // Update Communication Status
                 val updatedMessage = message.copy(
-                    isSuspicious = analysisResult.isSuspicious,
+                    isSuspicious = finalSuspiciousFlag,
+                    isHistoricallySuspicious = isHistoricallySuspicious,
                     processingStatus = "FILTERED"
                 )
                 
                 dao.updateCommunication(updatedMessage)
                 Log.d(
                     "AseFilterWorker", 
-                    "Message ${message.id} -> FILTERED. Suspicious: ${analysisResult.isSuspicious}, URLs: ${urlEntities.size}"
+                    "Message ${message.id} -> FILTERED. Suspicious: $finalSuspiciousFlag (Historically: $isHistoricallySuspicious), URLs: ${urlEntities.size}"
                 )
             }
 

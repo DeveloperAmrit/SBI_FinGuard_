@@ -4,9 +4,18 @@ plugins {
     id("kotlin-kapt")
 }
 
+import java.io.FileInputStream
+import java.util.Properties
+
 android {
     namespace = "com.example.finguard"
     compileSdk = 34
+
+    val localProperties = Properties()
+    val localPropertiesFile = rootProject.file("local.properties")
+    if (localPropertiesFile.exists()) {
+        localProperties.load(FileInputStream(localPropertiesFile))
+    }
 
     defaultConfig {
         applicationId = "com.example.finguard"
@@ -16,6 +25,9 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        
+        val safeBrowsingKey = localProperties.getProperty("SAFE_BROWSING_API_KEY") ?: "\"\""
+        buildConfigField("String", "SAFE_BROWSING_API_KEY", safeBrowsingKey)
     }
 
     buildTypes {
@@ -27,6 +39,11 @@ android {
             )
         }
     }
+    
+    buildFeatures {
+        buildConfig = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_1_8
         targetCompatibility = JavaVersion.VERSION_1_8
@@ -58,6 +75,10 @@ dependencies {
     // WorkManager for background jobs
     val work_version = "2.9.0"
     implementation("androidx.work:work-runtime-ktx:$work_version")
+
+    // Google Safe Browsing / SafetyNet API
+    implementation("com.google.android.gms:play-services-safetynet:18.0.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.7.3")
 
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.1.5")

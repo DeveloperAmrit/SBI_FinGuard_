@@ -23,8 +23,8 @@ data class UrlEntity(
     val messageId: String,          // Foreign Key to captured_communications(id)
     val url: String,
     val domain: String,
-    
-    val scanStatus: String,         // 'PENDING', 'WHITELISTED', 'SCANNED', 'MALICIOUS'
-    val centralSuspiciousId: String? // Hook to UUID in remote suspicious_urls table
+    val scanStatus: String,         // 'PENDING', 'WHITELISTED', 'SCANNED_SAFE', 'MALICIOUS'
+    val centralSuspiciousId: String?, // Hook to UUID in remote suspicious_urls table
+    val isFilterSafe: Boolean? = null, // Set after Google Safe Browsing API check
+    val isUrlSafe: Boolean? = null     // Set after Virtual Browser scan
 )
-
