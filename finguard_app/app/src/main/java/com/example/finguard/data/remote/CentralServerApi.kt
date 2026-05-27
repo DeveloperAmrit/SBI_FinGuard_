@@ -4,19 +4,20 @@ import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.POST
 
-data class VerifyNumberRequest(
-    val senderNumber: String,
-    val messageContent: String? = null
+data class VerifySenderRequest(
+    val senderId: String,          // The phone number, email, or profile handle
+    val platform: String?,         // e.g. "TELECOM", "WHATSAPP", "INSTAGRAM"
+    val type: String               // e.g. "CALL", "SMS", "SOCIAL_MEDIA", "EMAIL"
 )
 
-data class VerifyNumberResponse(
-    val isSuspicious: Boolean,
-    val reputationScore: Int,
-    val remarks: String?
+data class VerifySenderResponse(
+    val isFraud: Boolean,          // If the server confirms this is a known fraudster
+    val centralSuspiciousId: String?, // UUID from `suspicious_numbers` or `suspicious_profiles` DB
+    val reason: String?,
+    val riskScore: Int
 )
 
 interface CentralServerApi {
-    @POST("v1/verify_sender")
-    suspend fun verifySender(@Body request: VerifyNumberRequest): Response<VerifyNumberResponse>
+    @POST("v1/verify_identity")
+    suspend fun verifySender(@Body request: VerifySenderRequest): Response<VerifySenderResponse>
 }
-
