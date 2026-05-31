@@ -24,7 +24,5 @@ data class UrlEntity(
     val url: String,
     val domain: String,
     val scanStatus: String,         // 'PENDING', 'WHITELISTED', 'SCANNED_SAFE', 'MALICIOUS'
-    val centralSuspiciousId: String?, // Hook to UUID in remote suspicious_urls table
-    val isFilterSafe: Boolean? = null, // Set after Google Safe Browsing API check
-    val isUrlSafe: Boolean? = null     // Set after Virtual Browser scan
+    val centralSuspiciousId: String? // Hook to UUID in remote suspicious_urls table
 )

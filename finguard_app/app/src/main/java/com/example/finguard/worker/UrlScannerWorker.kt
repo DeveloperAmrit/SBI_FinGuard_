@@ -65,7 +65,7 @@ class UrlScannerWorker(
                 // PART 1: Check Trusted Domain Whitelist (including CSV)
                 if (isTrustedDomain(urlEntity.domain) || isDomainInTop10k(urlEntity.domain, trustedDomainsSet)) {
                     Log.d("UrlScannerWorker", "URL ${urlEntity.url} is trusted locally. Whitelisting.")
-                    dao.updateUrl(urlEntity.copy(scanStatus = "WHITELISTED", isFilterSafe = true, isUrlSafe = true))
+                    dao.updateUrl(urlEntity.copy(scanStatus = "WHITELISTED"))
                     continue
                 }
 
@@ -83,43 +83,24 @@ class UrlScannerWorker(
                     )
                 }
 
-                // Update isFilterSafe based on API response
+                // Update based on API response
                 if (!isSafeByGoogle) {
                     Log.w("UrlScannerWorker", "URL ${urlEntity.url} flagged UNSAFE by Google Safe Browsing.")
-                    dao.updateUrl(urlEntity.copy(isFilterSafe = false))
-                } else {
-                    Log.d("UrlScannerWorker", "URL ${urlEntity.url} passed Google Safe Browsing.")
-                    dao.updateUrl(urlEntity.copy(isFilterSafe = true))
-                }
-
-                // If filter marked unsafe -> Virtual Browser Scan
-                if (!isSafeByGoogle) {
-                    Log.d("UrlScannerWorker", "Scanning untrusted/unsafe URL in Virtual Browser: ${urlEntity.url}")
-                    val isMalicious = scanUrlInVirtualBrowser(urlEntity.url)
-
-                    if (isMalicious) {
-                        Log.d("UrlScannerWorker", "URL ${urlEntity.url} flagged as MALICIOUS by Sandbox.")
-                        
-                        // Update URL record
-                        dao.updateUrl(urlEntity.copy(scanStatus = "MALICIOUS", isUrlSafe = false))
-
-                        // Short-Circuit the main message to FRAUD!
-                        val parentMessage = dao.getCommunicationById(urlEntity.messageId)
-                        if (parentMessage != null) {
-                            val haltedMessage = parentMessage.copy(
-                                isFraud = true,
-                                processingStatus = "HALTED_FRAUD"
-                            )
-                            dao.updateCommunication(haltedMessage)
-                            Log.e("UrlScannerWorker", "Parent Message ${parentMessage.id} HALTED due to MALICIOUS URL!")
-                        }
-                    } else {
-                        Log.d("UrlScannerWorker", "URL ${urlEntity.url} scanned and marked SAFE by Sandbox.")
-                        dao.updateUrl(urlEntity.copy(scanStatus = "SCANNED_SAFE", isUrlSafe = true))
+                    dao.updateUrl(urlEntity.copy(scanStatus = "MALICIOUS"))
+                    
+                    // Short-Circuit the main message to FRAUD!
+                    val parentMessage = dao.getCommunicationById(urlEntity.messageId)
+                    if (parentMessage != null) {
+                        val haltedMessage = parentMessage.copy(
+                            isFraud = true,
+                            processingStatus = "HALTED_FRAUD"
+                        )
+                        dao.updateCommunication(haltedMessage)
+                        Log.e("UrlScannerWorker", "Parent Message ${parentMessage.id} HALTED due to UNSAFE URL by Filter!")
                     }
                 } else {
-                    // Filter showed it as safe, no need to virtual scan according to prompt
-                    dao.updateUrl(urlEntity.copy(scanStatus = "SCANNED_SAFE", isUrlSafe = true))
+                    Log.d("UrlScannerWorker", "URL ${urlEntity.url} passed Google Safe Browsing. SAFE.")
+                    dao.updateUrl(urlEntity.copy(scanStatus = "WHITELISTED"))
                 }
             }
 
@@ -211,65 +192,6 @@ class UrlScannerWorker(
     private fun isTrustedDomain(domain: String): Boolean {
         return trustedDomains.any { trusted ->
             domain.equals(trusted, ignoreCase = true) || domain.endsWith(".$trusted", ignoreCase = true)
-        }
-    }
-
-    @SuppressLint("SetJavaScriptEnabled")
-    private suspend fun scanUrlInVirtualBrowser(url: String): Boolean = withContext(Dispatchers.Main) {
-        suspendCoroutine { continuation ->
-            val context = applicationContext
-            val webView = WebView(context)
-            webView.settings.javaScriptEnabled = true
-            
-            // To prevent actual attacks, disable local file access
-            webView.settings.allowFileAccess = false
-            webView.settings.allowContentAccess = false
-            
-            var resultResumed = false
-            
-            webView.webViewClient = object : WebViewClient() {
-                override fun onPageFinished(view: WebView?, url: String?) {
-                    super.onPageFinished(view, url)
-                    if (!resultResumed) {
-                        resultResumed = true
-                        
-                        // Example Sandbox logic: Search the rendered DOM for scam characteristics.
-                        // For a pure implementation, you would execute JS to dump the DOM and parse it.
-                        // Here we simulate a basic check:
-                        view?.evaluateJavascript(
-                            "(function() { return document.body.innerText.includes('AnyDesk') || document.body.innerText.includes('APK'); })();"
-                        ) { value ->
-                            val detectedMalice = value == "true"
-                            webView.destroy()
-                            continuation.resume(detectedMalice)
-                        }
-                    }
-                }
-
-                override fun onReceivedError(
-                    view: WebView?,
-                    request: WebResourceRequest?,
-                    error: WebResourceError?
-                ) {
-                    super.onReceivedError(view, request, error)
-                    // If the connection drops or it's an invalid domain, we assume it's safe (dead link)
-                    if (!resultResumed) {
-                        resultResumed = true
-                        webView.destroy()
-                        continuation.resume(false)
-                    }
-                }
-            }
-
-            try {
-                webView.loadUrl(url)
-            } catch (e: Exception) {
-                if (!resultResumed) {
-                    resultResumed = true
-                    webView.destroy()
-                    continuation.resume(false)
-                }
-            }
         }
     }
 }
