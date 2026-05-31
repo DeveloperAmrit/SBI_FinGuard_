@@ -1,7 +1,10 @@
 package com.example.finguard.engine.policy
 
+import android.content.Context
 import com.example.finguard.data.local.entities.CommunicationEntity
 import com.example.finguard.data.local.entities.UrlEntity
+import com.example.finguard.engine.ai.AiRiskLevel
+import com.example.finguard.engine.ai.AiRiskScorer
 
 /**
  * Stage 7 — Deterministic Policy Engine (Full Pipeline Orchestrator)
@@ -27,9 +30,15 @@ import com.example.finguard.data.local.entities.UrlEntity
  * Stage 7: Decision Engine          → FinalPolicyOutput
  * ```
  *
- * Outputs ONLY:
- *   - [PolicyEngineResult.HIGH_CONFIDENCE_FRAUD] — deterministic fraud detected
- *   - [PolicyEngineResult.UNKNOWN] — forward to Part 2 AI Risk Engine
+ * ## Two entry points
+ *
+ * **[evaluate]** — Synchronous, deterministic only.
+ * Returns [PolicyEngineResult.HIGH_CONFIDENCE_FRAUD] or [PolicyEngineResult.UNKNOWN].
+ * Use in unit tests or pre-filtering where AI is not needed.
+ *
+ * **[evaluateWithAi]** — Suspend, full pipeline including Part 2 AI scorer.
+ * Returns HIGH_CONFIDENCE_FRAUD, AI_SUSPICIOUS, AI_SAFE, or (rarely) UNKNOWN.
+ * Use from WorkManager workers (AseFilterWorker) for production message scanning.
  */
 object DeterministicPolicyEngine {
 
@@ -88,6 +97,88 @@ object DeterministicPolicyEngine {
 
         // Delegate to the text-based pipeline
         return evaluate(message.content, context)
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    //  PART 2 — AI-AUGMENTED ENTRY POINTS (suspend)
+    // ═══════════════════════════════════════════════════════════════════
+
+    /**
+     * Run the full deterministic pipeline and, if the result is UNKNOWN,
+     * forward to the [AiRiskScorer] (Part 2) for AI-based analysis.
+     *
+     * This is the **recommended production entry point** for ASE scanning.
+     * Call from a WorkManager coroutine (AseFilterWorker) so the suspend
+     * call runs on the IO dispatcher without blocking the main thread.
+     *
+     * @param androidContext Android context required for AI model access
+     * @param rawText        The original message text (pre-normalization)
+     * @param context        Environmental signals from Stage 4
+     * @return [FinalPolicyOutput] — decision will be one of:
+     *         HIGH_CONFIDENCE_FRAUD, AI_SUSPICIOUS, AI_SAFE, or UNKNOWN
+     */
+    suspend fun evaluateWithAi(
+        androidContext: android.content.Context,
+        rawText: String,
+        context: ExtractedContext
+    ): FinalPolicyOutput {
+
+        // Run the deterministic pipeline first (Part 1)
+        val deterministicOutput = evaluate(rawText, context)
+
+        // If Part 1 reached a definitive conclusion, return immediately.
+        // The AI scorer is only invoked for genuinely ambiguous messages.
+        if (deterministicOutput.decision != PolicyEngineResult.UNKNOWN) {
+            return deterministicOutput
+        }
+
+        // ── Part 2: AI Risk Scorer ──────────────────────────────────────
+        // Re-run normalization and extraction so we can pass the typed
+        // signals to AiRiskScorer (these are cheap, already cached by the
+        // JIT after the deterministic run above).
+        val normalizedText   = TextNormalizer.normalize(rawText)
+        val claimedIdentity  = EntityExtractor.extract(normalizedText)
+        val detectedIntents  = IntentExtractor.extract(normalizedText)
+
+        val aiResult = AiRiskScorer.analyze(
+            context         = androidContext,
+            normalizedText  = normalizedText,
+            claimedIdentity = claimedIdentity,
+            detectedIntents = detectedIntents,
+            extractedContext = context
+        )
+
+        // Map the AI risk level to a PolicyEngineResult
+        val aiDecision = when (aiResult.riskLevel) {
+            AiRiskLevel.HIGH,
+            AiRiskLevel.MEDIUM -> PolicyEngineResult.AI_SUSPICIOUS
+            AiRiskLevel.LOW    -> PolicyEngineResult.AI_SAFE
+        }
+
+        return FinalPolicyOutput(
+            decision        = aiDecision,
+            claimedIdentity = claimedIdentity,
+            detectedIntents = detectedIntents.map { it.intent },
+            violations      = emptyList(),  // AI decisions don't have deterministic violation codes
+            reason          = aiResult.reasoning,
+            aiResult        = aiResult
+        )
+    }
+
+    /**
+     * Convenience overload: evaluate from database entities with AI augmentation.
+     *
+     * @param androidContext Android context for AI model access
+     * @param message        The captured communication from the database
+     * @param urlEntity      The extracted URL entity (nullable if no URL)
+     */
+    suspend fun evaluateWithAi(
+        androidContext: android.content.Context,
+        message: CommunicationEntity,
+        urlEntity: UrlEntity?
+    ): FinalPolicyOutput {
+        val context = ContextExtractor.extract(message, urlEntity)
+        return evaluateWithAi(androidContext, message.content, context)
     }
 
     // ═══════════════════════════════════════════════════════════════════
@@ -175,14 +266,28 @@ object DeterministicPolicyEngine {
             }
 
             PolicyEngineResult.UNKNOWN -> {
+                // Preserve claimedIdentity and detectedIntents in UNKNOWN output
+                // so evaluateWithAi() can pass them to the AI scorer without
+                // re-running extraction (though extraction is cheap, this is cleaner).
                 FinalPolicyOutput(
-                    decision = PolicyEngineResult.UNKNOWN,
-                    claimedIdentity = null,
-                    detectedIntents = emptyList(),
-                    violations = emptyList(),
-                    reason = matchResult.reason
+                    decision        = PolicyEngineResult.UNKNOWN,
+                    claimedIdentity = claimedIdentity,
+                    detectedIntents = detectedIntents.map { it.intent },
+                    violations      = emptyList(),
+                    reason          = matchResult.reason
                 )
             }
+
+            // AI_SUSPICIOUS and AI_SAFE are only produced by evaluateWithAi(),
+            // never by PolicyMatchEngine directly. This branch satisfies the
+            // Kotlin exhaustive-when requirement after the new enum values were added.
+            else -> FinalPolicyOutput(
+                decision        = matchResult.decision,
+                claimedIdentity = claimedIdentity,
+                detectedIntents = detectedIntents.map { it.intent },
+                violations      = emptyList(),
+                reason          = matchResult.reason
+            )
         }
     }
 }

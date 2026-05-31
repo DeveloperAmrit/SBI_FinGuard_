@@ -22,7 +22,13 @@ data class UrlInfo(
 )
 
 enum class PolicyEngineResult {
+    /** Deterministic rule fired — certain fraud, no ambiguity. */
     HIGH_CONFIDENCE_FRAUD,
+    /** AI scorer flagged the message as suspicious (score ≥ 0.40). */
+    AI_SUSPICIOUS,
+    /** AI scorer found the message likely safe (score < 0.40). */
+    AI_SAFE,
+    /** Neither deterministic nor AI could reach a conclusion. */
     UNKNOWN
 }
 
@@ -36,14 +42,19 @@ enum class EntityCategory {
     POLICE,
     CBI,
     RBI,
-    GOVERNMENT,     // Income Tax, UIDAI/Aadhaar, EPFO, Customs, TRAI, IRCTC, Passport
-    LEGAL,          // ED, NIA, Supreme Court, High Court, NCDRC
+    GOVERNMENT,      // Income Tax, UIDAI/Aadhaar, EPFO, Customs, TRAI, IRCTC, Passport
+    LEGAL,           // ED, NIA, Supreme Court, High Court, NCDRC
     DELIVERY,
-    TELECOM,        // Jio, Airtel, Vi, BSNL
-    UPI_PAYMENT,    // Paytm, PhonePe, Google Pay, CRED
-    ECOMMERCE,      // Amazon, Flipkart
-    INSURANCE,      // LIC, Star Health
+    TELECOM,         // Jio, Airtel, Vi, BSNL
+    UPI_PAYMENT,     // Paytm, PhonePe, Google Pay, CRED
+    ECOMMERCE,       // Amazon, Flipkart
+    INSURANCE,       // LIC, Star Health
     TECH_SUPPORT,
+    MUTUAL_FUND,     // Groww, Zerodha, Upstox, SBI MF, HDFC MF — impersonated for investment scams
+    NBFC,            // Bajaj Finance, Muthoot Finance, IIFL — fake loan offers
+    CRYPTO_EXCHANGE, // WazirX, CoinDCX, ZebPay — phishing for wallet credentials
+    JOB_PORTAL,      // Naukri, LinkedIn, Apna, Internshala — fake job offers
+    LOTTERY_ORG,     // Fake prize committees & lucky draw organizations (never legitimate)
     UNKNOWN
 }
 
@@ -80,7 +91,12 @@ enum class ScamIntent {
     CALL_NUMBER,
     SCAN_QR,
     KYC_UPDATE,
-    GIFT_CARD
+    GIFT_CARD,
+    LOTTERY_CLAIM,       // "You've won", "Lucky Draw winner", "Claim your prize"
+    INVESTMENT_FRAUD,    // "Guaranteed returns", "Double your money", "Trading tips"
+    JOB_SCAM,           // "Work from home", "Earn daily per task", "Online job"
+    LOAN_FRAUD,         // "Pre-approved loan", "Instant loan", "No documents needed"
+    FAKE_REFUND         // "Refund pending", "Claim your cashback", "Tax refund"
 }
 
 /**
@@ -162,13 +178,18 @@ data class PolicyViolationEntry(
  *
  * When [decision] is UNKNOWN, [claimedIdentity], [detectedIntents],
  * and [violations] are all null/empty.
+ *
+ * When [decision] is AI_SUSPICIOUS or AI_SAFE, [aiResult] contains the
+ * full AI scorer output (score, model used, reasoning).
  */
 data class FinalPolicyOutput(
     val decision: PolicyEngineResult,
     val claimedIdentity: ClaimedIdentity?,
     val detectedIntents: List<ScamIntent>,
     val violations: List<PolicyViolationEntry>,
-    val reason: String
+    val reason: String,
+    /** Populated when [decision] is [PolicyEngineResult.AI_SUSPICIOUS] or [PolicyEngineResult.AI_SAFE]. */
+    val aiResult: com.example.finguard.engine.ai.AiRiskResult? = null
 )
 
 /**
@@ -180,23 +201,28 @@ data class FinalPolicyOutput(
 object ViolationCodeMapper {
 
     private val intentSuffixes = mapOf(
-        ScamIntent.SHARE_OTP         to "OTP",
-        ScamIntent.SHARE_CVV         to "CVV",
-        ScamIntent.SHARE_UPI_PIN     to "UPI_PIN",
-        ScamIntent.SHARE_CARD_NUMBER to "CARD_NUMBER",
-        ScamIntent.SHARE_PIN         to "PIN",
-        ScamIntent.SHARE_PASSWORD    to "PASSWORD",
-        ScamIntent.SHARE_BANK_DETAILS to "BANK_DETAILS",
-        ScamIntent.SHARE_PERSONAL_INFO to "PERSONAL_INFO",
-        ScamIntent.SEND_MONEY        to "PAYMENT",
-        ScamIntent.INSTALL_REMOTE_APP to "REMOTE_APP",
-        ScamIntent.INSTALL_APK       to "APK_INSTALL",
-        ScamIntent.CRYPTO_PAYMENT    to "CRYPTO",
-        ScamIntent.CLICK_LINK        to "SUSPICIOUS_LINK",
-        ScamIntent.CALL_NUMBER       to "SUSPICIOUS_CALL",
-        ScamIntent.SCAN_QR           to "QR_SCAN",
-        ScamIntent.KYC_UPDATE        to "KYC",
-        ScamIntent.GIFT_CARD         to "GIFT_CARD"
+        ScamIntent.SHARE_OTP            to "OTP",
+        ScamIntent.SHARE_CVV            to "CVV",
+        ScamIntent.SHARE_UPI_PIN        to "UPI_PIN",
+        ScamIntent.SHARE_CARD_NUMBER    to "CARD_NUMBER",
+        ScamIntent.SHARE_PIN            to "PIN",
+        ScamIntent.SHARE_PASSWORD       to "PASSWORD",
+        ScamIntent.SHARE_BANK_DETAILS   to "BANK_DETAILS",
+        ScamIntent.SHARE_PERSONAL_INFO  to "PERSONAL_INFO",
+        ScamIntent.SEND_MONEY           to "PAYMENT",
+        ScamIntent.INSTALL_REMOTE_APP   to "REMOTE_APP",
+        ScamIntent.INSTALL_APK          to "APK_INSTALL",
+        ScamIntent.CRYPTO_PAYMENT       to "CRYPTO",
+        ScamIntent.CLICK_LINK           to "SUSPICIOUS_LINK",
+        ScamIntent.CALL_NUMBER          to "SUSPICIOUS_CALL",
+        ScamIntent.SCAN_QR              to "QR_SCAN",
+        ScamIntent.KYC_UPDATE           to "KYC",
+        ScamIntent.GIFT_CARD            to "GIFT_CARD",
+        ScamIntent.LOTTERY_CLAIM        to "LOTTERY",
+        ScamIntent.INVESTMENT_FRAUD     to "INVESTMENT_FRAUD",
+        ScamIntent.JOB_SCAM             to "JOB_SCAM",
+        ScamIntent.LOAN_FRAUD           to "LOAN_FRAUD",
+        ScamIntent.FAKE_REFUND          to "FAKE_REFUND"
     )
 
     /**

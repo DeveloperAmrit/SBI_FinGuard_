@@ -44,6 +44,12 @@ android {
         buildConfig = true
     }
 
+    // Prevent AAPT from compressing the TFLite model file.
+    // TFLite requires direct mmap access — compression breaks this.
+    aaptOptions {
+        noCompress += "tflite"
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_1_8
         targetCompatibility = JavaVersion.VERSION_1_8
@@ -79,6 +85,14 @@ dependencies {
     // Google Safe Browsing / SafetyNet API
     implementation("com.google.android.gms:play-services-safetynet:18.0.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.7.3")
+
+    // ── TensorFlow Lite — MobileBERT on-device inference (ASE Part 2) ──
+    // Core TFLite runtime
+    implementation("org.tensorflow:tensorflow-lite:2.14.0")
+    // High-level support library: TextProcessor, tokenizers, tensor utils
+    implementation("org.tensorflow:tensorflow-lite-support:0.4.4")
+    // Metadata library: reads model metadata (vocab, labels) from .tflite
+    implementation("org.tensorflow:tensorflow-lite-metadata:0.4.4")
 
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.1.5")
