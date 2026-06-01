@@ -5,18 +5,28 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.example.finguard.data.local.dao.CommunicationDao
+import com.example.finguard.data.local.dao.PipelineLogDao
+import com.example.finguard.data.local.dao.UrlDao
 import com.example.finguard.data.local.entities.CommunicationEntity
+import com.example.finguard.data.local.entities.PipelineLogEntity
 import com.example.finguard.data.local.entities.SafeBrowsingCacheEntity
 import com.example.finguard.data.local.entities.UrlEntity
 
 @Database(
-    entities = [CommunicationEntity::class, UrlEntity::class, SafeBrowsingCacheEntity::class],
-    version = 3,
+    entities = [
+        CommunicationEntity::class,
+        UrlEntity::class,
+        SafeBrowsingCacheEntity::class,
+        PipelineLogEntity::class
+    ],
+    version = 5,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun communicationDao(): CommunicationDao
+    abstract fun urlDao(): UrlDao
+    abstract fun pipelineLogDao(): PipelineLogDao
 
     companion object {
         @Volatile

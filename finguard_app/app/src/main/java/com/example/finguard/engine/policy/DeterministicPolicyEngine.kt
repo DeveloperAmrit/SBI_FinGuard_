@@ -266,13 +266,14 @@ object DeterministicPolicyEngine {
             }
 
             PolicyEngineResult.UNKNOWN -> {
-                // Preserve claimedIdentity and detectedIntents in UNKNOWN output
-                // so evaluateWithAi() can pass them to the AI scorer without
-                // re-running extraction (though extraction is cheap, this is cleaner).
+                // If a safe-pattern fired (awareness/security message), strip the
+                // identity and intents so callers see a clean UNKNOWN with no false signals.
+                // Otherwise preserve them so evaluateWithAi() can forward them to the AI scorer.
+                val isSafePattern = matchResult.reason.startsWith("Safe pattern")
                 FinalPolicyOutput(
                     decision        = PolicyEngineResult.UNKNOWN,
-                    claimedIdentity = claimedIdentity,
-                    detectedIntents = detectedIntents.map { it.intent },
+                    claimedIdentity = if (isSafePattern) null else claimedIdentity,
+                    detectedIntents = if (isSafePattern) emptyList() else detectedIntents.map { it.intent },
                     violations      = emptyList(),
                     reason          = matchResult.reason
                 )

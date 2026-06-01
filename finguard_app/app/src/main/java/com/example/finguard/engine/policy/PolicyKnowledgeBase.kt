@@ -53,8 +53,6 @@ object PolicyKnowledgeBase {
             ScamIntent.CRYPTO_PAYMENT,
             ScamIntent.SCAN_QR,
             ScamIntent.GIFT_CARD,
-            ScamIntent.CLICK_LINK,          // Real banks use app/netbanking portals
-            ScamIntent.CALL_NUMBER,         // Real banks use published official numbers only
             ScamIntent.LOTTERY_CLAIM,       // Banks do not run prize schemes via SMS
             ScamIntent.FAKE_REFUND,         // Banks process refunds without user action
             ScamIntent.LOAN_FRAUD           // Real banks disburse first, charge legitimately
@@ -77,9 +75,7 @@ object PolicyKnowledgeBase {
             ScamIntent.INSTALL_APK,
             ScamIntent.CRYPTO_PAYMENT,
             ScamIntent.GIFT_CARD,
-            ScamIntent.SCAN_QR,
-            ScamIntent.CLICK_LINK,          // Police never send clickable payment links
-            ScamIntent.CALL_NUMBER          // Real police are reachable on published numbers (100, 1930)
+            ScamIntent.SCAN_QR
         ),
 
         // ── CBI ─────────────────────────────────────────────────────────
@@ -98,9 +94,7 @@ object PolicyKnowledgeBase {
             ScamIntent.INSTALL_APK,
             ScamIntent.CRYPTO_PAYMENT,
             ScamIntent.GIFT_CARD,
-            ScamIntent.SCAN_QR,
-            ScamIntent.CLICK_LINK,
-            ScamIntent.CALL_NUMBER
+            ScamIntent.SCAN_QR
         ),
 
         // ── RBI ─────────────────────────────────────────────────────────
@@ -121,8 +115,6 @@ object PolicyKnowledgeBase {
             ScamIntent.CRYPTO_PAYMENT,
             ScamIntent.GIFT_CARD,
             ScamIntent.SCAN_QR,
-            ScamIntent.CLICK_LINK,
-            ScamIntent.CALL_NUMBER,
             ScamIntent.INVESTMENT_FRAUD     // RBI/SEBI never promise guaranteed returns
         ),
 
@@ -144,8 +136,6 @@ object PolicyKnowledgeBase {
             ScamIntent.CRYPTO_PAYMENT,
             ScamIntent.GIFT_CARD,
             ScamIntent.SCAN_QR,
-            ScamIntent.CLICK_LINK,          // Govt portals are accessed directly, not via SMS links
-            ScamIntent.CALL_NUMBER,
             ScamIntent.LOTTERY_CLAIM,       // No govt body runs prize schemes via SMS
             ScamIntent.LOAN_FRAUD,          // Govt loan schemes don't charge upfront processing fees
             ScamIntent.FAKE_REFUND          // Tax refunds are processed automatically
@@ -168,9 +158,7 @@ object PolicyKnowledgeBase {
             ScamIntent.INSTALL_APK,
             ScamIntent.CRYPTO_PAYMENT,
             ScamIntent.GIFT_CARD,
-            ScamIntent.SCAN_QR,
-            ScamIntent.CLICK_LINK,
-            ScamIntent.CALL_NUMBER
+            ScamIntent.SCAN_QR
         ),
 
         // ── DELIVERY ────────────────────────────────────────────────────
@@ -190,9 +178,7 @@ object PolicyKnowledgeBase {
             ScamIntent.INSTALL_APK,
             ScamIntent.CRYPTO_PAYMENT,
             ScamIntent.GIFT_CARD,
-            ScamIntent.SCAN_QR,
-            ScamIntent.CLICK_LINK,          // Real tracking is via official apps/website
-            ScamIntent.CALL_NUMBER
+            ScamIntent.SCAN_QR
         ),
 
         // ── TELECOM ─────────────────────────────────────────────────────
@@ -212,9 +198,7 @@ object PolicyKnowledgeBase {
             ScamIntent.INSTALL_APK,
             ScamIntent.CRYPTO_PAYMENT,
             ScamIntent.GIFT_CARD,
-            ScamIntent.SCAN_QR,
-            ScamIntent.CLICK_LINK,
-            ScamIntent.CALL_NUMBER
+            ScamIntent.SCAN_QR
         ),
 
         // ── UPI_PAYMENT ─────────────────────────────────────────────────
@@ -235,8 +219,6 @@ object PolicyKnowledgeBase {
             ScamIntent.CRYPTO_PAYMENT,
             ScamIntent.GIFT_CARD,
             ScamIntent.SCAN_QR,
-            ScamIntent.CLICK_LINK,
-            ScamIntent.CALL_NUMBER,
             ScamIntent.LOTTERY_CLAIM,       // UPI apps don't run lucky draws via SMS
             ScamIntent.FAKE_REFUND,         // Real cashback is credited automatically
             ScamIntent.JOB_SCAM             // UPI apps don't offer earning opportunities
@@ -259,8 +241,6 @@ object PolicyKnowledgeBase {
             ScamIntent.INSTALL_APK,
             ScamIntent.CRYPTO_PAYMENT,
             ScamIntent.SCAN_QR,
-            ScamIntent.CLICK_LINK,
-            ScamIntent.CALL_NUMBER,
             ScamIntent.LOTTERY_CLAIM,       // E-commerce "lucky customer" prize scams
             ScamIntent.FAKE_REFUND          // Real refunds don't require OTP/payment
         ),
@@ -282,8 +262,6 @@ object PolicyKnowledgeBase {
             ScamIntent.CRYPTO_PAYMENT,
             ScamIntent.GIFT_CARD,
             ScamIntent.SCAN_QR,
-            ScamIntent.CLICK_LINK,
-            ScamIntent.CALL_NUMBER,
             ScamIntent.FAKE_REFUND          // Real insurance claims follow formal process
         ),
 
@@ -304,9 +282,7 @@ object PolicyKnowledgeBase {
             ScamIntent.INSTALL_APK,
             ScamIntent.CRYPTO_PAYMENT,
             ScamIntent.GIFT_CARD,
-            ScamIntent.SCAN_QR,
-            ScamIntent.CLICK_LINK,
-            ScamIntent.CALL_NUMBER
+            ScamIntent.SCAN_QR
         ),
 
         // ── MUTUAL_FUND ─────────────────────────────────────────────────

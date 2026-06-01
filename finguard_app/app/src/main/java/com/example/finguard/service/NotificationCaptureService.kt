@@ -11,48 +11,58 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
+/**
+ * Layer 1 — Social / Email notification capture.
+ *
+ * NotificationListenerService is system-managed: Android restarts it automatically
+ * if the process is killed, so it is inherently resilient.
+ *
+ * Monitored platforms:
+ *   - WhatsApp  (com.whatsapp)
+ *   - Instagram (com.instagram.android)
+ *   - Gmail     (com.google.android.gm)
+ *
+ * Each notification is persisted and the pipeline is triggered via
+ * DataCaptureRepository.captureAndTrigger(), which uses KEEP-policy
+ * WorkManager so concurrent notifications never spawn duplicate workers.
+ */
 class NotificationCaptureService : NotificationListenerService() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    // Platforms we are interested in monitoring
     private val monitoredPackages = mapOf(
-        "com.whatsapp" to "WHATSAPP",
+        "com.whatsapp"          to "WHATSAPP",
         "com.instagram.android" to "INSTAGRAM",
         "com.google.android.gm" to "GMAIL"
     )
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         super.onNotificationPosted(sbn)
-        sbn?.let { notification ->
-            val packageName = notification.packageName
-            val platform = monitoredPackages[packageName] ?: return // Ignore if not monitored
+        sbn ?: return
 
-            val extras = notification.notification.extras
-            val title = extras.getString(Notification.EXTRA_TITLE) ?: "Unknown Sender"
-            val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: return
+        val platform = monitoredPackages[sbn.packageName] ?: return
 
-            // Basic dedup logic or group matching could be added here
-            
-            val type = if (packageName == "com.google.android.gm") "EMAIL" else "SOCIAL_MEDIA"
-            
-            Log.d("NotificationCapture", "Captured $platform notification from $title")
+        val extras = sbn.notification.extras
+        val title = extras.getString(Notification.EXTRA_TITLE) ?: "Unknown Sender"
+        val text  = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: return
 
-            scope.launch {
-                try {
-                    val db = AppDatabase.getDatabase(applicationContext)
-                    val repository = DataCaptureRepository(db.communicationDao())
-                    
-                    repository.captureMessage(
-                        type = type,
-                        platform = platform,
-                        senderId = title, // Usually Name or Phone Number for social notifications
-                        senderName = title,
-                        content = text
-                    )
-                } catch (e: Exception) {
-                    Log.e("NotificationCapture", "Error capturing notification", e)
-                }
+        val type = if (sbn.packageName == "com.google.android.gm") "EMAIL" else "SOCIAL_MEDIA"
+
+        Log.d("NotificationCapture", "Captured $platform notification from $title")
+
+        scope.launch {
+            try {
+                val db = AppDatabase.getDatabase(applicationContext)
+                val repository = DataCaptureRepository(db.communicationDao(), applicationContext)
+                repository.captureAndTrigger(
+                    type       = type,
+                    platform   = platform,
+                    senderId   = title,
+                    senderName = title,
+                    content    = text
+                )
+            } catch (e: Exception) {
+                Log.e("NotificationCapture", "Error capturing notification", e)
             }
         }
     }

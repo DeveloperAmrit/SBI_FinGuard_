@@ -1,4 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">FinGuard App</string>
+    <string name="ase_logs_title">ASE Pipeline Monitor</string>
+    <string name="ase_logs_subtitle">Live anti-scam engine activity</string>
+    <string name="btn_clear_logs">Clear Logs</string>
+    <string name="btn_inject_test">Inject Test SMS</string>
+    <string name="btn_inject_fraud">Inject Fraud SMS</string>
+    <string name="btn_open_logs">View ASE Logs</string>
+    <string name="no_logs">No pipeline activity yet.\nSend an SMS or tap \'Inject Test SMS\' to start.</string>
+    <string name="log_count">%d events</string>
+    <string name="filter_all">ALL</string>
+    <string name="filter_capture">CAPTURE</string>
+    <string name="filter_l2">FILTER</string>
+    <string name="filter_l3">IDENTITY</string>
+    <string name="filter_l4">URL</string>
+    <string name="filter_l5">AI/POLICY</string>
 </resources>
-

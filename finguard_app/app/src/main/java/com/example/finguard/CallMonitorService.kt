@@ -68,9 +68,9 @@ class CallMonitorService : InCallService() {
                         scope.launch {
                             try {
                                 val db = AppDatabase.getDatabase(applicationContext)
-                                val repository = DataCaptureRepository(db.communicationDao())
+                                val repository = DataCaptureRepository(db.communicationDao(), applicationContext)
                                 
-                                repository.captureMessage(
+                                repository.captureAndTrigger(
                                     type = "CALL",
                                     platform = "TELECOM",
                                     senderId = numberToSave,
@@ -79,7 +79,7 @@ class CallMonitorService : InCallService() {
                                     contentUplink = finalUplink,
                                     contentDownlink = finalDownlink
                                 )
-                                Log.d("CallMonitorService", "Call transcript captured: Uplink/Downlink separated.")
+                                Log.d("CallMonitorService", "Call transcript captured and pipeline triggered.")
                             } catch (e: Exception) {
                                 Log.e("CallMonitorService", "Error saving call transcript", e)
                             }

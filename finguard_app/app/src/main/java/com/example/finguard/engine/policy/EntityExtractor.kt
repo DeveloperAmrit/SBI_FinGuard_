@@ -49,15 +49,15 @@ object EntityExtractor {
         add(EntityKeyword("state bank of india",        EntityCategory.BANK, "SBI"))
         add(EntityKeyword("sbi bank",                   EntityCategory.BANK, "SBI"))
         add(EntityKeyword("sbi",                        EntityCategory.BANK, "SBI"))
-        add(EntityKeyword("hdfc bank",                  EntityCategory.BANK, "HDFC Bank"))
-        add(EntityKeyword("hdfc",                       EntityCategory.BANK, "HDFC Bank"))
-        add(EntityKeyword("icici bank",                 EntityCategory.BANK, "ICICI Bank"))
-        add(EntityKeyword("icici",                      EntityCategory.BANK, "ICICI Bank"))
+        add(EntityKeyword("hdfc bank",                  EntityCategory.BANK, "HDFC"))
+        add(EntityKeyword("hdfc",                       EntityCategory.BANK, "HDFC"))
+        add(EntityKeyword("icici bank",                 EntityCategory.BANK, "ICICI"))
+        add(EntityKeyword("icici",                      EntityCategory.BANK, "ICICI"))
         add(EntityKeyword("axis bank",                  EntityCategory.BANK, "Axis Bank"))
-        add(EntityKeyword("kotak mahindra bank",        EntityCategory.BANK, "Kotak Mahindra Bank"))
-        add(EntityKeyword("kotak mahindra",             EntityCategory.BANK, "Kotak Mahindra Bank"))
-        add(EntityKeyword("kotak bank",                 EntityCategory.BANK, "Kotak Bank"))
-        add(EntityKeyword("kotak",                      EntityCategory.BANK, "Kotak Bank"))
+        add(EntityKeyword("kotak mahindra bank",        EntityCategory.BANK, "Kotak"))
+        add(EntityKeyword("kotak mahindra",             EntityCategory.BANK, "Kotak"))
+        add(EntityKeyword("kotak bank",                 EntityCategory.BANK, "Kotak"))
+        add(EntityKeyword("kotak",                      EntityCategory.BANK, "Kotak"))
         add(EntityKeyword("bank of baroda",             EntityCategory.BANK, "Bank of Baroda"))
         add(EntityKeyword("punjab national bank",       EntityCategory.BANK, "PNB"))
         add(EntityKeyword("pnb bank",                   EntityCategory.BANK, "PNB"))
@@ -68,11 +68,11 @@ object EntityExtractor {
         add(EntityKeyword("bank of india",              EntityCategory.BANK, "Bank of India"))
         add(EntityKeyword("indian bank",                EntityCategory.BANK, "Indian Bank"))
         add(EntityKeyword("central bank of india",      EntityCategory.BANK, "Central Bank of India"))
-        add(EntityKeyword("idbi bank",                  EntityCategory.BANK, "IDBI Bank"))
-        add(EntityKeyword("idbi",                       EntityCategory.BANK, "IDBI Bank"))
+        add(EntityKeyword("idbi bank",                  EntityCategory.BANK, "IDBI"))
+        add(EntityKeyword("idbi",                       EntityCategory.BANK, "IDBI"))
         add(EntityKeyword("yes bank",                   EntityCategory.BANK, "Yes Bank"))
-        add(EntityKeyword("indusind bank",              EntityCategory.BANK, "IndusInd Bank"))
-        add(EntityKeyword("indusind",                   EntityCategory.BANK, "IndusInd Bank"))
+        add(EntityKeyword("indusind bank",              EntityCategory.BANK, "IndusInd"))
+        add(EntityKeyword("indusind",                   EntityCategory.BANK, "IndusInd"))
         add(EntityKeyword("bandhan bank",               EntityCategory.BANK, "Bandhan Bank"))
         add(EntityKeyword("federal bank",               EntityCategory.BANK, "Federal Bank"))
         add(EntityKeyword("idfc first bank",            EntityCategory.BANK, "IDFC First Bank"))
@@ -103,8 +103,9 @@ object EntityExtractor {
         add(EntityKeyword("deutsche bank",              EntityCategory.BANK, "Deutsche Bank"))
         add(EntityKeyword("barclays",                   EntityCategory.BANK, "Barclays"))
         add(EntityKeyword("dbs bank",                   EntityCategory.BANK, "DBS Bank"))
-        // Generic "bank" catch-all — placed last (shortest) so specific names match first
-        add(EntityKeyword("bank",                       EntityCategory.BANK, "Bank"))
+        // NOTE: Generic "bank" catch-all was removed — it caused false positives
+        // (e.g. "bank" in "insurance policy update" or "bank khata" in Hindi).
+        // Only specific bank names are matched.
 
         // ── POLICE ──────────────────────────────────────────────────────
         add(EntityKeyword("cyber crime branch",         EntityCategory.POLICE, "Cyber Crime Branch"))
@@ -292,8 +293,9 @@ object EntityExtractor {
         add(EntityKeyword("tata aia",                   EntityCategory.INSURANCE, "Tata AIA"))
         add(EntityKeyword("reliance life",              EntityCategory.INSURANCE, "Reliance Life"))
         add(EntityKeyword("birla sun life",             EntityCategory.INSURANCE, "Aditya Birla Sun Life"))
-        add(EntityKeyword("insurance company",          EntityCategory.INSURANCE, "Insurance"))
-        add(EntityKeyword("insurance",                  EntityCategory.INSURANCE, "Insurance"))
+        // NOTE: Generic "insurance" catch-all was removed — it caused false positives
+        // (e.g. "insurance policy update" matching INSURANCE entity).
+        // Only specific insurance company names are matched.
 
         // ── TECH_SUPPORT ────────────────────────────────────────────────
         add(EntityKeyword("microsoft support",          EntityCategory.TECH_SUPPORT, "Microsoft Support"))
@@ -468,25 +470,30 @@ object EntityExtractor {
     fun extractAll(normalizedText: String): List<ClaimedIdentity> {
         if (normalizedText.isBlank()) return emptyList()
 
-        val matches = mutableListOf<Pair<Int, EntityKeyword>>()
+        // Per-category: track the best (earliest position, longest keyword) match.
+        // This prevents shorter/later keywords in the same category from adding
+        // extra duplicate entries (e.g. "parcel" after "fedex" for DELIVERY).
+        val bestPerCategory = mutableMapOf<EntityCategory, Pair<Int, EntityKeyword>>()
 
         for (entry in entityKeywords) {
             val pos = indexOfWholePhrase(normalizedText, entry.keyword)
             if (pos != -1) {
-                // Avoid duplicates: skip if a longer keyword in the same category
-                // already covers this position range
-                val dominated = matches.any { (existingPos, existingEntry) ->
-                    existingEntry.category == entry.category &&
-                    existingPos <= pos &&
-                    existingPos + existingEntry.keyword.length >= pos + entry.keyword.length
-                }
-                if (!dominated) {
-                    matches.add(pos to entry)
+                val existing = bestPerCategory[entry.category]
+                if (existing == null) {
+                    // First match for this category
+                    bestPerCategory[entry.category] = pos to entry
+                } else {
+                    val (existingPos, existingEntry) = existing
+                    // Keep the earlier-position match; on tie, keep the longer keyword
+                    if (pos < existingPos ||
+                        (pos == existingPos && entry.keyword.length > existingEntry.keyword.length)) {
+                        bestPerCategory[entry.category] = pos to entry
+                    }
                 }
             }
         }
 
-        return matches
+        return bestPerCategory.values
             .sortedBy { it.first }
             .map { (_, entry) ->
                 ClaimedIdentity(

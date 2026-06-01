@@ -23,11 +23,17 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
-    <!-- Required for internet access (Retrofit central server calls) -->
+    <!-- Required for internet access (Retrofit central server + Google Safe Browsing) -->
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- Required for accessing audio stream / mic -->
+    <!-- Required for ConnectivityHelper to check network state before API calls -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Required for accessing audio stream / mic (call transcription) -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- Required for BootReceiver to restart the pipeline after device reboot -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:allowBackup="true"
@@ -35,6 +41,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.FinGuardApp">
 
+        <!-- ── Layer 1: Call Monitor (InCallService) ──────────────────────────── -->
         <service
             android:name=".CallMonitorService"
             android:permission="android.permission.BIND_INCALL_SERVICE"
@@ -47,6 +54,7 @@
             </intent-filter>
         </service>
 
+        <!-- ── Layer 1: Notification Capture (WhatsApp / Instagram / Gmail) ──── -->
         <service
             android:name=".service.NotificationCaptureService"
             android:label="@string/app_name"
@@ -57,24 +65,57 @@
             </intent-filter>
         </service>
 
+        <!-- ── Main Activity ──────────────────────────────────────────────────── -->
         <activity
             android:name=".MainActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
 
+        <!-- ── ASE Pipeline Monitor ───────────────────────────────────────── -->
+        <activity
+            android:name=".ui.AseLogsActivity"
+            android:label="ASE Monitor"
+            android:exported="false" />
+
+        <!-- ── Layer 1: SMS Receiver ─────────────────────────────────────────── -->
+        <!--
+             Do NOT add android:permission here. The android:permission attribute
+             on a <receiver> gates who can SEND to it — setting BROADCAST_SMS would
+             block the system telephony stack (and the emulator) from delivering
+             SMS_RECEIVED broadcasts to this app.
+
+             Security is handled by:
+               1. RECEIVE_SMS uses-permission (user must grant at runtime)
+               2. SMS_RECEIVED is a protected broadcast — only the system can originate it
+        -->
         <receiver
             android:name=".receiver.SmsReceiver"
-            android:exported="true"
-            android:permission="android.permission.BROADCAST_SMS">
+            android:exported="true">
             <intent-filter android:priority="999">
                 <action android:name="android.provider.Telephony.SMS_RECEIVED" />
             </intent-filter>
         </receiver>
+
+        <!-- ── Boot Receiver: Restarts the ASE pipeline after device reboot ─── -->
+        <!--
+             Handles both normal boot (ACTION_BOOT_COMPLETED, after user unlock)
+             and direct-boot (LOCKED_BOOT_COMPLETED, before user unlock).
+             WorkManager re-schedules any pending workers automatically, but this
+             ensures orphaned PENDING messages in the DB are also re-processed.
+        -->
+        <receiver
+            android:name=".receiver.BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
     </application>
 
 </manifest>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pipeline layer badge colors -->
+    <color name="layer_capture">#BB86FC</color>
+    <color name="layer_l2">#03DAC6</color>
+    <color name="layer_l3">#82B1FF</color>
+    <color name="layer_l4">#FFD740</color>
+    <color name="layer_l5l6">#FF80AB</color>
+    <color name="layer_system">#90A4AE</color>
+
+    <!-- Log level colors -->
+    <color name="level_debug">#78909C</color>
+    <color name="level_info">#A5D6A7</color>
+    <color name="level_warn">#FFE082</color>
+    <color name="level_error">#EF9A9A</color>
+
+    <!-- UI colors -->
+    <color name="bg_surface">#121212</color>
+    <color name="bg_card">#1E1E1E</color>
+    <color name="bg_header">#1A1A2E</color>
+    <color name="accent_primary">#BB86FC</color>
+    <color name="accent_secondary">#03DAC6</color>
+    <color name="text_primary">#FFFFFFFF</color>
+    <color name="text_secondary">#B3FFFFFF</color>
+    <color name="text_disabled">#61FFFFFF</color>
+    <color name="divider">#2A2A2A</color>
+
+    <!-- Classification outcome colors -->
+    <color name="outcome_fraud">#CF6679</color>
+    <color name="outcome_suspicious">#FFB74D</color>
+    <color name="outcome_safe">#81C784</color>
+    <color name="outcome_unknown">#90A4AE</color>
+
+    <!-- Chip filter colors -->
+    <color name="chip_selected_bg">#BB86FC</color>
+    <color name="chip_unselected_bg">#2A2A2A</color>
+    <color name="chip_text_selected">#000000</color>
+    <color name="chip_text_unselected">#B3FFFFFF</color>
+</resources>

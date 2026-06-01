@@ -12,41 +12,49 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
+/**
+ * Layer 1 — SMS capture.
+ *
+ * Listens for incoming SMS via android.provider.Telephony.SMS_RECEIVED.
+ * Persists the message and triggers Layer 2 via DataCaptureRepository.captureAndTrigger().
+ *
+ * Concurrency notes:
+ *   - goAsync() prevents the BroadcastReceiver from being killed before the DB write completes.
+ *   - CoroutineScope uses SupervisorJob so an exception in one message doesn't cancel others.
+ *   - captureAndTrigger() uses PipelineScheduler.enqueueLayer2 with KEEP policy,
+ *     so even if two SMS arrive simultaneously, only one Layer 2 worker runs.
+ */
 class SmsReceiver : BroadcastReceiver() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Telephony.Sms.Intents.SMS_RECEIVED_ACTION) {
-            val messages = Telephony.Sms.Intents.getMessagesFromIntent(intent)
-            
-            val senderNumber = messages.firstOrNull()?.originatingAddress ?: return
-            val fullMessageBody = messages.joinToString(separator = "") { it.messageBody }
-            
-            Log.d("SmsReceiver", "Received SMS from $senderNumber")
+        if (intent.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
 
-            val pendingResult = goAsync()
+        val messages = Telephony.Sms.Intents.getMessagesFromIntent(intent)
+        val senderNumber = messages.firstOrNull()?.originatingAddress ?: return
+        val fullBody = messages.joinToString(separator = "") { it.messageBody }
 
-            scope.launch {
-                try {
-                    val db = AppDatabase.getDatabase(context)
-                    val repository = DataCaptureRepository(db.communicationDao())
-                    
-                    // Unified Capturing
-                    repository.captureMessage(
-                        type = "SMS",
-                        platform = "TELECOM",
-                        senderId = senderNumber,
-                        senderName = null, // Will identify from contacts in Step 3
-                        content = fullMessageBody
-                    )
-                    
-                    Log.d("SmsReceiver", "Message captured and saved as PENDING")
-                } catch (e: Exception) {
-                    Log.e("SmsReceiver", "Error saving captured message", e)
-                } finally {
-                    pendingResult.finish()
-                }
+        Log.d("SmsReceiver", "Received SMS from $senderNumber")
+
+        val pendingResult = goAsync()
+
+        scope.launch {
+            try {
+                val db = AppDatabase.getDatabase(context)
+                val repository = DataCaptureRepository(db.communicationDao(), context)
+                repository.captureAndTrigger(
+                    type       = "SMS",
+                    platform   = "TELECOM",
+                    senderId   = senderNumber,
+                    senderName = null,
+                    content    = fullBody
+                )
+                Log.d("SmsReceiver", "SMS captured and pipeline triggered.")
+            } catch (e: Exception) {
+                Log.e("SmsReceiver", "Error capturing SMS", e)
+            } finally {
+                pendingResult.finish()
             }
         }
     }

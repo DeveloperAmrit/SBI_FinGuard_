@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Log item layout — used by PipelineLogAdapter for every pipeline event.
+
+  Visual hierarchy:
+    ┌─────────────────────────────────────────────────────────┐
+    │  [L2_FILTER]  12:34:56.789                          ●  │  ← header row
+    │  ⚠ SUSPICIOUS — SMS from +91 98765 43210               │  ← main message
+    │  ┌──────────────────────────────────────────────────┐   │
+    │  │ matched_keywords=OTP, transfer | urls=1 …        │   │  ← metadata block
+    │  └──────────────────────────────────────────────────┘   │
+    ├─────────────────────────────────────────────────────────┤  ← divider
+-->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="12dp"
+    android:paddingEnd="12dp"
+    android:paddingTop="9dp"
+    android:paddingBottom="6dp">
+
+    <!-- ── Top row: layer badge + timestamp + level dot ──────────────────── -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <!-- Layer badge pill -->
+        <TextView
+            android:id="@+id/tvLayer"
+            android:layout_width="wrap_content"
+            android:layout_height="18dp"
+            android:gravity="center"
+            android:paddingStart="7dp"
+            android:paddingEnd="7dp"
+            android:textSize="9sp"
+            android:textStyle="bold"
+            android:fontFamily="monospace"
+            android:background="@drawable/badge_pill"
+            tools:text="L5_POLICY"
+            tools:textColor="#FF80AB" />
+
+        <!-- Timestamp -->
+        <TextView
+            android:id="@+id/tvTimestamp"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:textSize="10sp"
+            android:textColor="@color/text_disabled"
+            android:fontFamily="monospace"
+            tools:text="14:23:01.421" />
+
+        <!-- Level indicator dot -->
+        <View
+            android:id="@+id/levelDot"
+            android:layout_width="7dp"
+            android:layout_height="7dp"
+            android:background="@drawable/circle_green" />
+    </LinearLayout>
+
+    <!-- ── Main message text ─────────────────────────────────────────────── -->
+    <TextView
+        android:id="@+id/tvMessage"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="5dp"
+        android:textSize="13sp"
+        android:textColor="@color/text_primary"
+        android:fontFamily="monospace"
+        android:lineSpacingMultiplier="1.3"
+        tools:text="🚨 FRAUD — deterministic rule fired" />
+
+    <!-- ── Metadata block (key=value pairs) ─────────────────────────────── -->
+    <!--
+         Shown only when metadata is non-empty.
+         Uses a subtle inset card background to visually separate the
+         secondary info from the primary message line.
+    -->
+    <LinearLayout
+        android:id="@+id/metaContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:layout_marginTop="5dp"
+        android:background="@drawable/meta_bg"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:paddingTop="5dp"
+        android:paddingBottom="5dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <TextView
+            android:id="@+id/tvMeta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="10.5sp"
+            android:textColor="#B0B8C8"
+            android:fontFamily="monospace"
+            android:lineSpacingMultiplier="1.4"
+            tools:text="Rule fired: RULE_4_ENTITY_FORBIDDEN_INTENT | entity=SBI[BANK] | intents=SHARE_OTP('otp')" />
+
+    </LinearLayout>
+
+    <!-- Thin divider -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/divider"
+        android:layout_marginTop="9dp" />
+
+</LinearLayout>

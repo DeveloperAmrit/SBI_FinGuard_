@@ -156,7 +156,8 @@ object IntentExtractor {
 
         // ── SEND_MONEY ──────────────────────────────────────────────────
         add(IntentKeyword("customs clearance fee",     ScamIntent.SEND_MONEY))  // Delivery scam
-        add(IntentKeyword("customs duty",              ScamIntent.SEND_MONEY))  // Delivery scam
+        add(IntentKeyword("customs fee",                ScamIntent.SEND_MONEY))  // Delivery scam
+        add(IntentKeyword("customs duty",               ScamIntent.SEND_MONEY))  // Delivery scam
         add(IntentKeyword("clearing charges",          ScamIntent.SEND_MONEY))  // Delivery scam
         add(IntentKeyword("bail amount",               ScamIntent.SEND_MONEY))  // Police scam
         add(IntentKeyword("bail money",                ScamIntent.SEND_MONEY))  // Police scam
@@ -241,7 +242,8 @@ object IntentExtractor {
 
         // ── CLICK_LINK ──────────────────────────────────────────────────
         add(IntentKeyword("link pe click karo",        ScamIntent.CLICK_LINK))  // Hindi: click on link
-        add(IntentKeyword("link pe jana",              ScamIntent.CLICK_LINK))  // Hindi: go to link
+        add(IntentKeyword("link pe click karein",       ScamIntent.CLICK_LINK))  // Hindi: click on link (formal)
+        add(IntentKeyword("link pe jana",               ScamIntent.CLICK_LINK))  // Hindi: go to link
         add(IntentKeyword("link kholein",              ScamIntent.CLICK_LINK))  // Hindi: open link
         add(IntentKeyword("link kholo",                ScamIntent.CLICK_LINK))  // Hindi: open link
         add(IntentKeyword("neeche diye link",          ScamIntent.CLICK_LINK))  // Hindi: link given below
