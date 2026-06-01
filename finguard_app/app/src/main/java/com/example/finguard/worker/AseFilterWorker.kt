@@ -25,6 +25,7 @@ class AseFilterWorker(
 
         return try {
             var totalProcessed = 0
+            var suspiciousCount = 0
 
             while (true) {
                 val batch = dao.getPendingBatch()
@@ -49,38 +50,47 @@ class AseFilterWorker(
                     val pastCount = dao.countSuspiciousRecordsForSender(message.senderId, message.id)
                     val isHistoricallySuspicious = pastCount > 0
 
-                    val urlEntities = result.extractedUrls.map { rawUrl ->
-                        UrlEntity(
-                            id                  = UUID.randomUUID().toString(),
-                            messageId           = message.id,
-                            url                 = rawUrl,
-                            domain              = extractDomain(rawUrl),
-                            scanStatus          = "PENDING",
-                            centralSuspiciousId = null
-                        )
-                    }
-                    if (urlEntities.isNotEmpty()) urlDao.insertUrls(urlEntities)
-
-                    dao.updateCommunication(
-                        message.copy(
-                            isSuspicious             = result.isSuspicious,
-                            isHistoricallySuspicious = isHistoricallySuspicious,
-                            processingStatus         = "FILTERED"
-                        )
-                    )
-
-                    val meta = "sender=${message.senderId} | type=${message.type} | " +
-                               "suspicious=${result.isSuspicious} | historical=$isHistoricallySuspicious | " +
-                               "keywords=${result.matchedKeywords.take(3)} | urls=${urlEntities.size}"
-
                     if (result.isSuspicious) {
+                        suspiciousCount++
+
+                        val urlEntities = result.extractedUrls.map { rawUrl ->
+                            UrlEntity(
+                                id                  = UUID.randomUUID().toString(),
+                                messageId           = message.id,
+                                url                 = rawUrl,
+                                domain              = extractDomain(rawUrl),
+                                scanStatus          = "PENDING",
+                                centralSuspiciousId = null
+                            )
+                        }
+                        if (urlEntities.isNotEmpty()) urlDao.insertUrls(urlEntities)
+
+                        dao.updateCommunication(
+                            message.copy(
+                                isSuspicious             = true,
+                                isHistoricallySuspicious = isHistoricallySuspicious,
+                                processingStatus         = "FILTERED"
+                            )
+                        )
+
                         PipelineLogger.warn(applicationContext, PipelineLogger.L2,
                             "⚠ SUSPICIOUS — ${message.type} from ${message.senderId}",
                             "matched_keywords=${result.matchedKeywords.take(5).joinToString(", ")} | urls=${urlEntities.size} | historical=$isHistoricallySuspicious")
                     } else {
+                        // Clean message: Mark as COMPLETED and SAFE to stop pipeline early
+                        dao.updateCommunication(
+                            message.copy(
+                                isSuspicious             = false,
+                                isHistoricallySuspicious = isHistoricallySuspicious,
+                                processingStatus         = "COMPLETED",
+                                finalClassification      = "SAFE",
+                                finalRiskScore           = 0
+                            )
+                        )
+
                         PipelineLogger.debug(applicationContext, PipelineLogger.L2,
                             "✓ CLEAN — ${message.type} from ${message.senderId}",
-                            "no scam keywords matched | urls=${urlEntities.size}")
+                            "no scam keywords matched | urls=0")
                     }
 
                     if (isHistoricallySuspicious) {
@@ -93,9 +103,14 @@ class AseFilterWorker(
                 }
             }
 
-            PipelineLogger.info(applicationContext, PipelineLogger.L2,
-                "Done — processed $totalProcessed messages → chaining to Layer 3")
-            if (totalProcessed > 0) PipelineScheduler.enqueueLayer3(applicationContext)
+            if (suspiciousCount > 0) {
+                PipelineLogger.info(applicationContext, PipelineLogger.L2,
+                    "Done — processed $totalProcessed messages ($suspiciousCount suspicious) → chaining to Layer 3")
+                PipelineScheduler.enqueueLayer3(applicationContext)
+            } else {
+                PipelineLogger.info(applicationContext, PipelineLogger.L2,
+                    "Done — processed $totalProcessed messages (0 suspicious) → pipeline ended")
+            }
 
             Result.success()
         } catch (e: Exception) {

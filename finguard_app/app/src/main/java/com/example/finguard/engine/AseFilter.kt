@@ -10,24 +10,57 @@ data class FilterResult(
 )
 
 object AseFilter {
-    
-    // Hardcoded dictionaries (In production, replace with local Room DB or downloaded JSON)
+
+    // 1. Financial, Identity & Account Threats
     private val financialKeywords = listOf(
-        "otp", "cvv", "card number", "bank", "account suspended", "verify", 
-        "urgent", "expire", "ssn", "social security", "pin", "password"
+        "otp", "cvv", "card number", "account suspended", "verify",
+        "urgent", "expire", "ssn", "social security", "password",
+        "kyc", "card", "pancard", "aadhaar", "aadhar", "yono", "sbi"
     )
-    
+
+    // 2. Expanded Indian Government / Legal Authorities
     private val legalKeywords = listOf(
-        "lawsuit", "police", "arrest", "warrant", "irs", "tax fraud", "court"
+        "lawsuit", "police", "arrest", "warrant", "irs", "tax fraud", "court",
+        "cbi", "trai", "fir", "customs", "ncb", "fedex parcel", "blue dart",
+        // 2026 Updated Indian Legal & Enforcement Agencies
+        "ed", "enforcement directorate", "income tax", "it department",
+        "dot", "department of telecommunications", "cyber cell", "cyber crime",
+        "mha", "ministry of home affairs", "court notice", "summons", "supreme court",
+        "high court", "nia", "national investigation agency", "digilocker"
     )
 
+    // 3. Tech Support & Device Takeover
     private val techScamKeywords = listOf(
-        "anydesk", "teamviewer", "remote", "virus", "hacked", "microsoft support", 
-        "apple support", "refund", "gift card", "apk"
+        "anydesk", "teamviewer", "remote", "virus", "hacked", "microsoft support",
+        "apple support", "gift card", "apk", "quicksupport", "5g upgrade", "sim block"
     )
-    
-    private val allKeywords = (financialKeywords + legalKeywords + techScamKeywords).map { it.lowercase() }
 
+    // 4. Regional, Lotteries & Indian Task Scams
+    private val indianScamKeywords = listOf(
+        "bijli bill", "electricity bill", "power disconnect", "update tonight",
+        "kbc", "kaun banega crorepati", "lottery", "prize money",
+        "part time job", "wfh", "youtube like", "telegram task", "ghar bethe",
+        "link par click", "band ho jayega", "jio tower"
+    )
+
+    // 5. Explicit Money & Currency Synonyms
+    private val moneyKeywords = listOf(
+        "money", "fund", "funds", "credit", "credited", "balance", "coins",
+        "rupees", "rupee", "rs", "inr", "refund"
+    )
+
+    // 6. Explicit Transaction & Payment Synonyms
+    private val transactionKeywords = listOf(
+        "transaction", "transfer", "transferred", "debit", "debited", "upi",
+        "upi pin", "payment", "pay", "paid", "remittance", "wallet", "gpay",
+        "phonepe", "paytm"
+    )
+
+    // Combine everything into a single lowercased list
+    private val allKeywords = (
+            financialKeywords + legalKeywords + techScamKeywords +
+                    indianScamKeywords + moneyKeywords + transactionKeywords
+            ).map { it.lowercase() }
     fun analyze(content: String): FilterResult {
         val lowerContent = content.lowercase()
         

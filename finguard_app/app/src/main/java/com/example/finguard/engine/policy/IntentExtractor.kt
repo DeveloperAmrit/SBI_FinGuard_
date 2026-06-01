@@ -128,6 +128,8 @@ object IntentExtractor {
         add(IntentKeyword("routing number",            ScamIntent.SHARE_BANK_DETAILS))
 
         // ── SHARE_PERSONAL_INFO ─────────────────────────────────────────
+        add(IntentKeyword("money laundering scheme",   ScamIntent.SHARE_PERSONAL_INFO))
+        add(IntentKeyword("money laundering",          ScamIntent.SHARE_PERSONAL_INFO))
         add(IntentKeyword("aadhaar card number",       ScamIntent.SHARE_PERSONAL_INFO))
         add(IntentKeyword("aadhar card number",        ScamIntent.SHARE_PERSONAL_INFO))
         add(IntentKeyword("aadhaar number",            ScamIntent.SHARE_PERSONAL_INFO))
@@ -155,6 +157,15 @@ object IntentExtractor {
         add(IntentKeyword("ssn",                       ScamIntent.SHARE_PERSONAL_INFO))
 
         // ── SEND_MONEY ──────────────────────────────────────────────────
+        add(IntentKeyword("transfer all your funds",   ScamIntent.SEND_MONEY))
+        add(IntentKeyword("transfer all funds",        ScamIntent.SEND_MONEY))
+        add(IntentKeyword("transfer your money",       ScamIntent.SEND_MONEY))
+        add(IntentKeyword("transfer your funds",       ScamIntent.SEND_MONEY))
+        add(IntentKeyword("move your money",           ScamIntent.SEND_MONEY))
+        add(IntentKeyword("secure reserve",            ScamIntent.SEND_MONEY))
+        add(IntentKeyword("secure account",            ScamIntent.SEND_MONEY))
+        add(IntentKeyword("safe account",              ScamIntent.SEND_MONEY))
+        add(IntentKeyword("safety account",            ScamIntent.SEND_MONEY))
         add(IntentKeyword("customs clearance fee",     ScamIntent.SEND_MONEY))  // Delivery scam
         add(IntentKeyword("customs fee",                ScamIntent.SEND_MONEY))  // Delivery scam
         add(IntentKeyword("customs duty",               ScamIntent.SEND_MONEY))  // Delivery scam

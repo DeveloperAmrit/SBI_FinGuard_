@@ -417,10 +417,12 @@ object EntityExtractor {
         add(EntityKeyword("reward committee",           EntityCategory.LOTTERY_ORG, "Fake Reward Committee"))
         add(EntityKeyword("winner committee",           EntityCategory.LOTTERY_ORG, "Fake Winner Committee"))
         add(EntityKeyword("prize department",           EntityCategory.LOTTERY_ORG, "Fake Prize Dept"))
-        add(EntityKeyword("lucky draw department",      EntityCategory.LOTTERY_ORG, "Fake Lucky Draw Dept"))
+        add(EntityKeyword("lucky draw",      EntityCategory.LOTTERY_ORG, "Fake Lucky Draw Dept"))
         add(EntityKeyword("prize distribution",         EntityCategory.LOTTERY_ORG, "Fake Prize Distribution"))
         add(EntityKeyword("winner announcement",        EntityCategory.LOTTERY_ORG, "Fake Winner Announcement"))
         add(EntityKeyword("bumper draw",                EntityCategory.LOTTERY_ORG, "Fake Bumper Draw"))
+        add(EntityKeyword("lottery",                EntityCategory.LOTTERY_ORG, "Fake Lottery"))
+        add(EntityKeyword("prize draw",                EntityCategory.LOTTERY_ORG, "Fake Prize draw"))
 
     }.sortedByDescending { it.keyword.length }  // longest-first for greedy matching
 

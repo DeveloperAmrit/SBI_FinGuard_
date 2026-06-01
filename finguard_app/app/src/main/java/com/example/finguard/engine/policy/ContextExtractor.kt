@@ -48,7 +48,8 @@ object ContextExtractor {
             urlIsTrusted = urlIsTrusted,
             urlScanResult = scanResult,
             senderIsContact = message.isContact,
-            senderIsKnownFraud = message.isFraud || message.isHistoricallySuspicious,
+            senderIsKnownFraud = message.isFraud,
+            senderIsHistoricallySuspicious = message.isHistoricallySuspicious,
             platform = platformStr
         )
     }
