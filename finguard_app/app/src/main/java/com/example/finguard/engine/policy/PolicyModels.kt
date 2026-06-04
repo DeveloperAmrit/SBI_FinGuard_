@@ -122,7 +122,6 @@ data class ExtractedContext(
     val urlScanResult: String,
     val senderIsContact: Boolean,
     val senderIsKnownFraud: Boolean,
-    val senderIsHistoricallySuspicious: Boolean,
     val platform: String
 )
 

@@ -86,7 +86,8 @@ class IntentExtractorTest {
     fun `extract prefers longest OTP match`() {
         val results = IntentExtractor.extract("enter one time password now")
         val otpMatch = results.first { it.intent == ScamIntent.SHARE_OTP }
-        assertEquals("one time password", otpMatch.matched)
+        // Combo rule matches "enter" + "one time password" → "enter one time password"
+        assertTrue(otpMatch.matched.contains("one time password"))
     }
 
     // ── SHARE_CVV ───────────────────────────────────────────────────────
@@ -610,7 +611,8 @@ class IntentExtractorTest {
         val text = "enter one time password immediately"
         val results = IntentExtractor.extract(text)
         val otpMatch = results.first { it.intent == ScamIntent.SHARE_OTP }
-        assertEquals("one time password", otpMatch.matched)
+        // Combo rule matches "enter" + "one time password" → "enter one time password"
+        assertTrue(otpMatch.matched.contains("one time password"))
     }
 
     // ── hasAnyIntent ────────────────────────────────────────────────────

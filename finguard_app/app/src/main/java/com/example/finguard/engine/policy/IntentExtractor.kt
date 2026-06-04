@@ -13,8 +13,16 @@ package com.example.finguard.engine.policy
  *    IntentExtractor returns **all** matched intents because a single
  *    scam message can request multiple actions (e.g. "share OTP and
  *    install AnyDesk").
- *  - Longest-match-first ordering prevents sub-phrases from shadowing
- *    longer phrases within the same intent category.
+ *  - **Dual matching engine**:
+ *    1. **ComboRules** — combinatorial action×object word-set pairings
+ *       with a proximity window. Generates matches from Cartesian products
+ *       (e.g. {transfer,send,bhejo} × {money,funds,paisa} = 9 pairings
+ *       from one rule). Covers 13 intent categories.
+ *    2. **IntentKeywords** — hardcoded exact phrases for fixed/idiomatic
+ *       patterns that don't decompose into action+object (e.g. "customs
+ *       clearance fee", "congratulations you have won", proper nouns).
+ *  - Longest-match-first ordering in keywords prevents sub-phrases from
+ *    shadowing longer phrases within the same intent category.
  *  - Word-boundary-aware matching avoids false positives (e.g. "pin"
  *    should not match inside "pincode" or "opinion").
  *
@@ -28,106 +36,340 @@ package com.example.finguard.engine.policy
  */
 object IntentExtractor {
 
+    // ═══════════════════════════════════════════════════════════════════
+    //  DATA CLASSES
+    // ═══════════════════════════════════════════════════════════════════
+
     /**
-     * Internal representation of an intent keyword entry.
+     * Internal representation of an intent keyword entry (exact phrase match).
      */
     private data class IntentKeyword(
         val keyword: String,
         val intent: ScamIntent
     )
 
-    // ── Intent dictionary ───────────────────────────────────────────────
-    // Sorted longest-first at init for greedy matching.
+    /**
+     * Combinatorial word-set rule. Matches when any word from [word1Set]
+     * appears within [maxGap] words before any word from [word2Set].
+     *
+     * If [reversible] is true, the reverse order (word2 before word1)
+     * also triggers a match — useful for Hindi where verb often comes last
+     * (e.g. "paisa bhejo" vs "bhejo paisa").
+     *
+     * @param word1Set   first word set (typically action verbs)
+     * @param word2Set   second word set (typically object nouns)
+     * @param intent     the [ScamIntent] to fire on match
+     * @param reversible if true, word2+word1 order also matches
+     * @param maxGap     maximum number of intervening words allowed (default 4)
+     */
+    private data class ComboRule(
+        val word1Set: Set<String>,
+        val word2Set: Set<String>,
+        val intent: ScamIntent,
+        val reversible: Boolean = false,
+        val maxGap: Int = 4
+    )
+
+    // ═══════════════════════════════════════════════════════════════════
+    //  COMBO RULES — Combinatorial action×object pairings
+    // ═══════════════════════════════════════════════════════════════════
+
+    // ── Shared action-word sets (reused across multiple intents) ─────
+
+    /** English: share/send/tell/enter/provide/submit/confirm/verify/update */
+    private val ACTIONS_SHARE_EN = setOf(
+        "share", "send", "tell", "enter", "provide", "submit", "confirm", "verify", "update"
+    )
+
+    /** Hindi: tell/send/give (informal + formal) */
+    private val ACTIONS_SHARE_HI = setOf(
+        "batao", "bataiye", "bhejo", "dijiye", "de dijiye", "bata dijiye"
+    )
+
+    /** Combined English + Hindi share actions */
+    private val ACTIONS_SHARE_ALL = ACTIONS_SHARE_EN + ACTIONS_SHARE_HI
+
+    /** English: transfer/send/pay/deliver */
+    private val ACTIONS_SEND_EN = setOf(
+        "transfer", "send", "pay", "deliver"
+    )
+
+    /** Hindi: send/do transfer */
+    private val ACTIONS_SEND_HI = setOf(
+        "bhejo", "karo"
+    )
+
+    /** Combined English + Hindi send/pay actions */
+    private val ACTIONS_SEND_ALL = ACTIONS_SEND_EN + ACTIONS_SEND_HI
+
+    /** English: install/download */
+    private val ACTIONS_INSTALL = setOf(
+        "install", "download", "sideload"
+    )
+
+    /** English: click/tap/open/visit/follow/access */
+    private val ACTIONS_CLICK_EN = setOf(
+        "click", "tap", "open", "visit", "follow", "access"
+    )
+
+    /** Hindi: click/open/go to */
+    private val ACTIONS_CLICK_HI = setOf(
+        "karo", "karein", "kholo", "kholein", "jana"
+    )
+
+    /** English: call/dial/contact */
+    private val ACTIONS_CALL_EN = setOf(
+        "call", "dial", "contact"
+    )
+
+    /** English: update/complete/submit/reverify */
+    private val ACTIONS_KYC = setOf(
+        "update", "complete", "submit", "reverify", "verify"
+    )
+
+    /** English: buy/send/share/redeem */
+    private val ACTIONS_GIFT = setOf(
+        "buy", "send", "share", "redeem", "purchase"
+    )
+
+    /** English: claim/get/process */
+    private val ACTIONS_REFUND = setOf(
+        "claim", "get", "process"
+    )
+
+    /** English: scan */
+    private val ACTIONS_SCAN = setOf("scan")
+
+    // ── The combo rules ─────────────────────────────────────────────
+
+    private val comboRules: List<ComboRule> = listOf(
+
+        // ── SHARE_OTP ───────────────────────────────────────────────
+        // action(share,send,tell,...) × object(otp,one time password,verification code)
+        ComboRule(
+            word1Set = ACTIONS_SHARE_ALL,
+            word2Set = setOf("otp", "one time password", "verification code"),
+            intent = ScamIntent.SHARE_OTP,
+            reversible = true  // "otp bhejo", "otp share" etc.
+        ),
+
+        // ── SHARE_CVV ───────────────────────────────────────────────
+        ComboRule(
+            word1Set = ACTIONS_SHARE_ALL,
+            word2Set = setOf("cvv", "card verification value", "three digit code", "3 digit code", "cvv number"),
+            intent = ScamIntent.SHARE_CVV,
+            reversible = true
+        ),
+
+        // ── SHARE_UPI_PIN ───────────────────────────────────────────
+        ComboRule(
+            word1Set = ACTIONS_SHARE_ALL,
+            word2Set = setOf("upi pin", "mpin"),
+            intent = ScamIntent.SHARE_UPI_PIN,
+            reversible = true
+        ),
+
+        // ── SHARE_CARD_NUMBER ───────────────────────────────────────
+        ComboRule(
+            word1Set = ACTIONS_SHARE_ALL,
+            word2Set = setOf(
+                "card number", "card details", "card information",
+                "credit card number", "debit card number", "16 digit card number"
+            ),
+            intent = ScamIntent.SHARE_CARD_NUMBER,
+            reversible = true
+        ),
+
+        // ── SHARE_PIN ───────────────────────────────────────────────
+        ComboRule(
+            word1Set = ACTIONS_SHARE_ALL,
+            word2Set = setOf("atm pin", "bank pin", "card pin", "debit pin"),
+            intent = ScamIntent.SHARE_PIN,
+            reversible = true
+        ),
+
+        // ── SHARE_PASSWORD ──────────────────────────────────────────
+        ComboRule(
+            word1Set = ACTIONS_SHARE_ALL,
+            word2Set = setOf(
+                "password", "login password", "login credentials",
+                "internet banking password", "net banking password"
+            ),
+            intent = ScamIntent.SHARE_PASSWORD,
+            reversible = true
+        ),
+
+        // ── SHARE_BANK_DETAILS ──────────────────────────────────────
+        ComboRule(
+            word1Set = ACTIONS_SHARE_ALL,
+            word2Set = setOf(
+                "bank details", "bank account details", "account number",
+                "ifsc code", "routing number"
+            ),
+            intent = ScamIntent.SHARE_BANK_DETAILS,
+            reversible = true
+        ),
+
+        // ── SEND_MONEY (Family 1: action-first) ────────────────────
+        // "transfer money", "send funds", "pay amount", "bhejo paisa"
+        ComboRule(
+            word1Set = ACTIONS_SEND_ALL,
+            word2Set = setOf(
+                "money", "fund", "funds", "amount", "paisa", "paise",
+                "pasia", "payment", "credit", "fee", "charges"
+            ),
+            intent = ScamIntent.SEND_MONEY,
+            reversible = true  // "paisa bhejo", "paise transfer"
+        ),
+        // ── SEND_MONEY (Family 2: domain-specific reversed) ────────
+        // "upi transfer", "challan payment", "upi payment"
+        ComboRule(
+            word1Set = setOf("upi", "challan", "neft", "rtgs", "imps"),
+            word2Set = setOf("transfer", "payment", "bhejo", "deliver", "karo"),
+            intent = ScamIntent.SEND_MONEY,
+            reversible = true
+        ),
+        // ── SEND_MONEY (Family 3: pay + urgency/scam targets) ──────
+        // "pay immediately", "pay penalty", "pay fine", "pay now"
+        ComboRule(
+            word1Set = setOf("pay"),
+            word2Set = setOf(
+                "immediately", "penalty", "charges", "fine", "fee",
+                "now", "rs"
+            ),
+            intent = ScamIntent.SEND_MONEY,
+            reversible = false
+        ),
+
+        // ── INSTALL_APK ─────────────────────────────────────────────
+        ComboRule(
+            word1Set = ACTIONS_INSTALL,
+            word2Set = setOf("apk", "app", "apk file", "this app"),
+            intent = ScamIntent.INSTALL_APK,
+            reversible = false
+        ),
+
+        // ── CRYPTO_PAYMENT ──────────────────────────────────────────
+        ComboRule(
+            word1Set = setOf("send", "pay", "transfer", "buy"),
+            word2Set = setOf("bitcoin", "crypto", "ethereum", "usdt", "tether"),
+            intent = ScamIntent.CRYPTO_PAYMENT,
+            reversible = true
+        ),
+
+        // ── CLICK_LINK ──────────────────────────────────────────────
+        // "click link", "open the link", "tap here"
+        ComboRule(
+            word1Set = ACTIONS_CLICK_EN,
+            word2Set = setOf("link", "here", "below", "the link"),
+            intent = ScamIntent.CLICK_LINK,
+            reversible = false
+        ),
+        // Hindi click: "link pe click karo", "link kholo"
+        ComboRule(
+            word1Set = setOf("link"),
+            word2Set = ACTIONS_CLICK_HI,
+            intent = ScamIntent.CLICK_LINK,
+            reversible = true
+        ),
+
+        // ── CALL_NUMBER ─────────────────────────────────────────────
+        ComboRule(
+            word1Set = ACTIONS_CALL_EN,
+            word2Set = setOf(
+                "now", "immediately", "this number", "back",
+                "toll free", "customer care", "our executive"
+            ),
+            intent = ScamIntent.CALL_NUMBER,
+            reversible = false
+        ),
+        // Hindi call: "humein call karein", "abhi call karein"
+        ComboRule(
+            word1Set = setOf("call", "sampark"),
+            word2Set = setOf("karein", "karo", "kijiye"),
+            intent = ScamIntent.CALL_NUMBER,
+            reversible = true
+        ),
+
+        // ── SCAN_QR ─────────────────────────────────────────────────
+        ComboRule(
+            word1Set = ACTIONS_SCAN,
+            word2Set = setOf("qr", "qr code", "this qr code", "this code"),
+            intent = ScamIntent.SCAN_QR,
+            reversible = false
+        ),
+        // Hindi: "qr code scan karo"
+        ComboRule(
+            word1Set = setOf("qr code", "qr"),
+            word2Set = setOf("scan karo", "karo"),
+            intent = ScamIntent.SCAN_QR,
+            reversible = false
+        ),
+
+        // ── KYC_UPDATE ──────────────────────────────────────────────
+        ComboRule(
+            word1Set = ACTIONS_KYC + setOf("karo"),
+            word2Set = setOf("kyc", "ekyc", "your kyc", "kyc documents"),
+            intent = ScamIntent.KYC_UPDATE,
+            reversible = true  // "kyc complete karo", "kyc update"
+        ),
+
+        // ── GIFT_CARD ───────────────────────────────────────────────
+        ComboRule(
+            word1Set = ACTIONS_GIFT,
+            word2Set = setOf(
+                "gift card", "voucher", "voucher code", "redeem code",
+                "scratch card", "gift voucher"
+            ),
+            intent = ScamIntent.GIFT_CARD,
+            reversible = false
+        ),
+
+        // ── FAKE_REFUND ─────────────────────────────────────────────
+        ComboRule(
+            word1Set = ACTIONS_REFUND,
+            word2Set = setOf("refund", "your refund", "cashback"),
+            intent = ScamIntent.FAKE_REFUND,
+            reversible = false
+        )
+    )
+
+    // ═══════════════════════════════════════════════════════════════════
+    //  HARDCODED KEYWORDS — Fixed/idiomatic phrases only
+    // ═══════════════════════════════════════════════════════════════════
+    // These are phrases that do NOT decompose into action+object pairs,
+    // or standalone single-word triggers. ComboRules handle the rest.
+
     private val intentKeywords: List<IntentKeyword> = buildList {
 
-        // ── SHARE_OTP ───────────────────────────────────────────────────
-        add(IntentKeyword("one time password",         ScamIntent.SHARE_OTP))
-        add(IntentKeyword("verification code",         ScamIntent.SHARE_OTP))
-        add(IntentKeyword("otp bataiye",               ScamIntent.SHARE_OTP))   // Hindi: "tell OTP"
-        add(IntentKeyword("otp batao",                 ScamIntent.SHARE_OTP))   // Hindi: "tell OTP"
-        add(IntentKeyword("otp bhejo",                 ScamIntent.SHARE_OTP))   // Hindi: "send OTP"
-        add(IntentKeyword("otp dijiye",                ScamIntent.SHARE_OTP))   // Hindi: "give OTP"
-        add(IntentKeyword("otp de dijiye",             ScamIntent.SHARE_OTP))   // Hindi: "please give OTP"
-        add(IntentKeyword("otp bata dijiye",           ScamIntent.SHARE_OTP))   // Hindi: "please tell OTP"
-        add(IntentKeyword("share otp",                 ScamIntent.SHARE_OTP))
-        add(IntentKeyword("send otp",                  ScamIntent.SHARE_OTP))
-        add(IntentKeyword("tell otp",                  ScamIntent.SHARE_OTP))
-        add(IntentKeyword("enter otp",                 ScamIntent.SHARE_OTP))
-        add(IntentKeyword("confirm otp",               ScamIntent.SHARE_OTP))
-        add(IntentKeyword("verify otp",                ScamIntent.SHARE_OTP))
-        add(IntentKeyword("provide otp",               ScamIntent.SHARE_OTP))
-        add(IntentKeyword("submit otp",                ScamIntent.SHARE_OTP))
-        add(IntentKeyword("otp share",                 ScamIntent.SHARE_OTP))
+        // ── SHARE_OTP (standalone trigger) ──────────────────────────
         add(IntentKeyword("otp",                       ScamIntent.SHARE_OTP))
 
-        // ── SHARE_CVV ───────────────────────────────────────────────────
-        add(IntentKeyword("card verification value",   ScamIntent.SHARE_CVV))
-        add(IntentKeyword("three digit code",          ScamIntent.SHARE_CVV))
-        add(IntentKeyword("3 digit code",              ScamIntent.SHARE_CVV))
-        add(IntentKeyword("share cvv",                 ScamIntent.SHARE_CVV))
-        add(IntentKeyword("enter cvv",                 ScamIntent.SHARE_CVV))
-        add(IntentKeyword("confirm cvv",               ScamIntent.SHARE_CVV))
-        add(IntentKeyword("provide cvv",               ScamIntent.SHARE_CVV))
-        add(IntentKeyword("cvv number",                ScamIntent.SHARE_CVV))
+        // ── SHARE_CVV (standalone trigger) ──────────────────────────
         add(IntentKeyword("cvv",                       ScamIntent.SHARE_CVV))
 
-        // ── SHARE_UPI_PIN ───────────────────────────────────────────────
-        add(IntentKeyword("upi pin mat batana",        ScamIntent.SHARE_UPI_PIN)) // Hindi: don't share UPI pin (phishing)
-        add(IntentKeyword("upi pin batao",             ScamIntent.SHARE_UPI_PIN)) // Hindi
-        add(IntentKeyword("upi pin dijiye",            ScamIntent.SHARE_UPI_PIN)) // Hindi
-        add(IntentKeyword("upi pin bhejo",             ScamIntent.SHARE_UPI_PIN)) // Hindi
-        add(IntentKeyword("share mpin",                ScamIntent.SHARE_UPI_PIN))
-        add(IntentKeyword("enter mpin",                ScamIntent.SHARE_UPI_PIN))
-        add(IntentKeyword("provide mpin",              ScamIntent.SHARE_UPI_PIN))
-        add(IntentKeyword("confirm mpin",              ScamIntent.SHARE_UPI_PIN))
+        // ── SHARE_UPI_PIN (standalone trigger) ─────────────────────
+        add(IntentKeyword("upi pin mat batana",        ScamIntent.SHARE_UPI_PIN)) // Hindi: don't share UPI pin (reverse psychology phishing)
         add(IntentKeyword("upi pin",                   ScamIntent.SHARE_UPI_PIN))
         add(IntentKeyword("mpin",                      ScamIntent.SHARE_UPI_PIN))
 
-        // ── SHARE_CARD_NUMBER ───────────────────────────────────────────
-        add(IntentKeyword("16 digit card number",      ScamIntent.SHARE_CARD_NUMBER))
-        add(IntentKeyword("credit card number",        ScamIntent.SHARE_CARD_NUMBER))
-        add(IntentKeyword("debit card number",         ScamIntent.SHARE_CARD_NUMBER))
-        add(IntentKeyword("card number batao",         ScamIntent.SHARE_CARD_NUMBER)) // Hindi
-        add(IntentKeyword("card number dijiye",        ScamIntent.SHARE_CARD_NUMBER)) // Hindi
-        add(IntentKeyword("card number",               ScamIntent.SHARE_CARD_NUMBER))
-        add(IntentKeyword("card details",              ScamIntent.SHARE_CARD_NUMBER))
-        add(IntentKeyword("card information",          ScamIntent.SHARE_CARD_NUMBER))
-
-        // ── SHARE_PIN ───────────────────────────────────────────────────
-        add(IntentKeyword("atm pin batao",             ScamIntent.SHARE_PIN))  // Hindi
-        add(IntentKeyword("atm pin dijiye",            ScamIntent.SHARE_PIN))  // Hindi
-        add(IntentKeyword("atm pin",                   ScamIntent.SHARE_PIN))
-        add(IntentKeyword("bank pin",                  ScamIntent.SHARE_PIN))
-        add(IntentKeyword("card pin",                  ScamIntent.SHARE_PIN))
-        add(IntentKeyword("debit pin",                 ScamIntent.SHARE_PIN))
+        // ── SHARE_PIN (needs word-boundary care — not covered by combo) ─
+        // "share pin" / "enter pin" without qualifier could false-positive,
+        // but the combo rule requires atm/bank/card/debit prefix.
+        // Keep these as explicit phrases for the generic "pin" case.
         add(IntentKeyword("share pin",                 ScamIntent.SHARE_PIN))
         add(IntentKeyword("enter pin",                 ScamIntent.SHARE_PIN))
         add(IntentKeyword("confirm pin",               ScamIntent.SHARE_PIN))
         add(IntentKeyword("provide pin",               ScamIntent.SHARE_PIN))
 
-        // ── SHARE_PASSWORD ──────────────────────────────────────────────
-        add(IntentKeyword("internet banking password", ScamIntent.SHARE_PASSWORD))
-        add(IntentKeyword("net banking password",      ScamIntent.SHARE_PASSWORD))
-        add(IntentKeyword("login password",            ScamIntent.SHARE_PASSWORD))
-        add(IntentKeyword("login credentials",         ScamIntent.SHARE_PASSWORD))
+        // ── SHARE_PASSWORD (idiomatic phrases) ─────────────────────
         add(IntentKeyword("your net banking",          ScamIntent.SHARE_PASSWORD))
-        add(IntentKeyword("share password",            ScamIntent.SHARE_PASSWORD))
-        add(IntentKeyword("enter password",            ScamIntent.SHARE_PASSWORD))
-        add(IntentKeyword("provide password",          ScamIntent.SHARE_PASSWORD))
         add(IntentKeyword("your password",             ScamIntent.SHARE_PASSWORD))
-        add(IntentKeyword("password batao",            ScamIntent.SHARE_PASSWORD)) // Hindi
 
-        // ── SHARE_BANK_DETAILS ──────────────────────────────────────────
-        add(IntentKeyword("bank account details",      ScamIntent.SHARE_BANK_DETAILS))
-        add(IntentKeyword("share bank details",        ScamIntent.SHARE_BANK_DETAILS))
-        add(IntentKeyword("bank details dijiye",       ScamIntent.SHARE_BANK_DETAILS)) // Hindi
-        add(IntentKeyword("account number batao",      ScamIntent.SHARE_BANK_DETAILS)) // Hindi
-        add(IntentKeyword("bank details",              ScamIntent.SHARE_BANK_DETAILS))
-        add(IntentKeyword("account number",            ScamIntent.SHARE_BANK_DETAILS))
-        add(IntentKeyword("ifsc code",                 ScamIntent.SHARE_BANK_DETAILS))
-        add(IntentKeyword("routing number",            ScamIntent.SHARE_BANK_DETAILS))
+        // ── SHARE_BANK_DETAILS ──────────────────────────────────────
+        // (all covered by combo rules — no hardcoded needed)
 
-        // ── SHARE_PERSONAL_INFO ─────────────────────────────────────────
+        // ── SHARE_PERSONAL_INFO (hardcoded only — noun phrases) ────
         add(IntentKeyword("money laundering scheme",   ScamIntent.SHARE_PERSONAL_INFO))
         add(IntentKeyword("money laundering",          ScamIntent.SHARE_PERSONAL_INFO))
         add(IntentKeyword("aadhaar card number",       ScamIntent.SHARE_PERSONAL_INFO))
@@ -156,7 +398,7 @@ object IntentExtractor {
         add(IntentKeyword("aadhar",                    ScamIntent.SHARE_PERSONAL_INFO))
         add(IntentKeyword("ssn",                       ScamIntent.SHARE_PERSONAL_INFO))
 
-        // ── SEND_MONEY ──────────────────────────────────────────────────
+        // ── SEND_MONEY (scam-fee domain nouns — not action+object) ─
         add(IntentKeyword("transfer all your funds",   ScamIntent.SEND_MONEY))
         add(IntentKeyword("transfer all funds",        ScamIntent.SEND_MONEY))
         add(IntentKeyword("transfer your money",       ScamIntent.SEND_MONEY))
@@ -167,8 +409,8 @@ object IntentExtractor {
         add(IntentKeyword("safe account",              ScamIntent.SEND_MONEY))
         add(IntentKeyword("safety account",            ScamIntent.SEND_MONEY))
         add(IntentKeyword("customs clearance fee",     ScamIntent.SEND_MONEY))  // Delivery scam
-        add(IntentKeyword("customs fee",                ScamIntent.SEND_MONEY))  // Delivery scam
-        add(IntentKeyword("customs duty",               ScamIntent.SEND_MONEY))  // Delivery scam
+        add(IntentKeyword("customs fee",               ScamIntent.SEND_MONEY))  // Delivery scam
+        add(IntentKeyword("customs duty",              ScamIntent.SEND_MONEY))  // Delivery scam
         add(IntentKeyword("clearing charges",          ScamIntent.SEND_MONEY))  // Delivery scam
         add(IntentKeyword("bail amount",               ScamIntent.SEND_MONEY))  // Police scam
         add(IntentKeyword("bail money",                ScamIntent.SEND_MONEY))  // Police scam
@@ -182,33 +424,16 @@ object IntentExtractor {
         add(IntentKeyword("refundable deposit",        ScamIntent.SEND_MONEY))  // Generic
         add(IntentKeyword("challan payment",           ScamIntent.SEND_MONEY))  // Traffic/police scam
         add(IntentKeyword("e challan",                 ScamIntent.SEND_MONEY))  // Traffic scam
-        add(IntentKeyword("upi transfer",              ScamIntent.SEND_MONEY))
-        add(IntentKeyword("send payment",              ScamIntent.SEND_MONEY))
-        add(IntentKeyword("transfer amount",           ScamIntent.SEND_MONEY))
-        add(IntentKeyword("transfer money",            ScamIntent.SEND_MONEY))
-        add(IntentKeyword("send money",                ScamIntent.SEND_MONEY))
         add(IntentKeyword("wire transfer",             ScamIntent.SEND_MONEY))
-        add(IntentKeyword("neft transfer",             ScamIntent.SEND_MONEY))
-        add(IntentKeyword("rtgs transfer",             ScamIntent.SEND_MONEY))
-        add(IntentKeyword("imps transfer",             ScamIntent.SEND_MONEY))
-        add(IntentKeyword("pay immediately",           ScamIntent.SEND_MONEY))
-        add(IntentKeyword("pay penalty",               ScamIntent.SEND_MONEY))
-        add(IntentKeyword("pay charges",               ScamIntent.SEND_MONEY))
-        add(IntentKeyword("pay fine",                  ScamIntent.SEND_MONEY))
-        add(IntentKeyword("pay fee",                   ScamIntent.SEND_MONEY))
-        add(IntentKeyword("pay now",                   ScamIntent.SEND_MONEY))
-        add(IntentKeyword("pay rs",                    ScamIntent.SEND_MONEY))
         add(IntentKeyword("processing fee",            ScamIntent.SEND_MONEY))
         add(IntentKeyword("delivery charges",          ScamIntent.SEND_MONEY))
         add(IntentKeyword("registration fee",          ScamIntent.SEND_MONEY))
         add(IntentKeyword("security deposit",          ScamIntent.SEND_MONEY))
         add(IntentKeyword("advance payment",           ScamIntent.SEND_MONEY))
-        add(IntentKeyword("paisa bhejo",               ScamIntent.SEND_MONEY))  // Hindi: "send money"
-        add(IntentKeyword("paise bhejo",               ScamIntent.SEND_MONEY))  // Hindi: "send money"
         add(IntentKeyword("paisa transfer karo",       ScamIntent.SEND_MONEY))  // Hindi
         add(IntentKeyword("paise transfer karo",       ScamIntent.SEND_MONEY))  // Hindi
 
-        // ── INSTALL_REMOTE_APP ──────────────────────────────────────────
+        // ── INSTALL_REMOTE_APP (proper nouns — hardcoded only) ─────
         add(IntentKeyword("screen sharing app",        ScamIntent.INSTALL_REMOTE_APP))
         add(IntentKeyword("remote desktop app",        ScamIntent.INSTALL_REMOTE_APP))
         add(IntentKeyword("screen share app",          ScamIntent.INSTALL_REMOTE_APP))
@@ -224,25 +449,14 @@ object IntentExtractor {
         add(IntentKeyword("teamviewer",                ScamIntent.INSTALL_REMOTE_APP))
         add(IntentKeyword("anydesk",                   ScamIntent.INSTALL_REMOTE_APP))
 
-        // ── INSTALL_APK ─────────────────────────────────────────────────
-        add(IntentKeyword("install apk file",          ScamIntent.INSTALL_APK))
-        add(IntentKeyword("download apk file",         ScamIntent.INSTALL_APK))
-        add(IntentKeyword("install this app",          ScamIntent.INSTALL_APK))
-        add(IntentKeyword("download this app",         ScamIntent.INSTALL_APK))
-        add(IntentKeyword("install apk",               ScamIntent.INSTALL_APK))
-        add(IntentKeyword("download apk",              ScamIntent.INSTALL_APK))
-        add(IntentKeyword("download app",              ScamIntent.INSTALL_APK))
-        add(IntentKeyword("install app",               ScamIntent.INSTALL_APK))
-        add(IntentKeyword("sideload",                  ScamIntent.INSTALL_APK))
+        // ── INSTALL_APK (standalone + idiomatic) ───────────────────
         add(IntentKeyword("unknown sources",           ScamIntent.INSTALL_APK))  // "enable unknown sources"
         add(IntentKeyword("apk",                       ScamIntent.INSTALL_APK))
 
-        // ── CRYPTO_PAYMENT ──────────────────────────────────────────────
+        // ── CRYPTO_PAYMENT (standalone coin/platform names) ────────
         add(IntentKeyword("crypto wallet address",     ScamIntent.CRYPTO_PAYMENT))
         add(IntentKeyword("crypto payment",            ScamIntent.CRYPTO_PAYMENT))
         add(IntentKeyword("crypto wallet",             ScamIntent.CRYPTO_PAYMENT))
-        add(IntentKeyword("send bitcoin",              ScamIntent.CRYPTO_PAYMENT))
-        add(IntentKeyword("send crypto",               ScamIntent.CRYPTO_PAYMENT))
         add(IntentKeyword("bitcoin wallet",            ScamIntent.CRYPTO_PAYMENT))
         add(IntentKeyword("bitcoin",                   ScamIntent.CRYPTO_PAYMENT))
         add(IntentKeyword("ethereum",                  ScamIntent.CRYPTO_PAYMENT))
@@ -251,50 +465,26 @@ object IntentExtractor {
         add(IntentKeyword("binance",                   ScamIntent.CRYPTO_PAYMENT))
         add(IntentKeyword("crypto",                    ScamIntent.CRYPTO_PAYMENT))
 
-        // ── CLICK_LINK ──────────────────────────────────────────────────
-        add(IntentKeyword("link pe click karo",        ScamIntent.CLICK_LINK))  // Hindi: click on link
-        add(IntentKeyword("link pe click karein",       ScamIntent.CLICK_LINK))  // Hindi: click on link (formal)
-        add(IntentKeyword("link pe jana",               ScamIntent.CLICK_LINK))  // Hindi: go to link
-        add(IntentKeyword("link kholein",              ScamIntent.CLICK_LINK))  // Hindi: open link
-        add(IntentKeyword("link kholo",                ScamIntent.CLICK_LINK))  // Hindi: open link
+        // ── CLICK_LINK (idiomatic compound phrases) ────────────────
         add(IntentKeyword("neeche diye link",          ScamIntent.CLICK_LINK))  // Hindi: link given below
         add(IntentKeyword("verification link",         ScamIntent.CLICK_LINK))
         add(IntentKeyword("activation link",           ScamIntent.CLICK_LINK))
         add(IntentKeyword("login link",                ScamIntent.CLICK_LINK))
-        add(IntentKeyword("follow the link",           ScamIntent.CLICK_LINK))
-        add(IntentKeyword("click on link",             ScamIntent.CLICK_LINK))
-        add(IntentKeyword("click on the link",         ScamIntent.CLICK_LINK))
-        add(IntentKeyword("open the link",             ScamIntent.CLICK_LINK))
-        add(IntentKeyword("access the link",           ScamIntent.CLICK_LINK))
-        add(IntentKeyword("visit the link",            ScamIntent.CLICK_LINK))
-        add(IntentKeyword("use the link",              ScamIntent.CLICK_LINK))
         add(IntentKeyword("given link",                ScamIntent.CLICK_LINK))
         add(IntentKeyword("below link",                ScamIntent.CLICK_LINK))
         add(IntentKeyword("attached link",             ScamIntent.CLICK_LINK))
-        add(IntentKeyword("click here",                ScamIntent.CLICK_LINK))
-        add(IntentKeyword("click link",                ScamIntent.CLICK_LINK))
-        add(IntentKeyword("click below",               ScamIntent.CLICK_LINK))
-        add(IntentKeyword("tap here",                  ScamIntent.CLICK_LINK))
-        add(IntentKeyword("tap link",                  ScamIntent.CLICK_LINK))
-        add(IntentKeyword("open link",                 ScamIntent.CLICK_LINK))
-        add(IntentKeyword("visit link",                ScamIntent.CLICK_LINK))
 
-        // ── CALL_NUMBER ─────────────────────────────────────────────────
-        // All IVR press options — scammers use press 1 through press 9
-        add(IntentKeyword("contact us immediately",    ScamIntent.CALL_NUMBER))
-        add(IntentKeyword("call our executive",        ScamIntent.CALL_NUMBER))
-        add(IntentKeyword("call customer care",        ScamIntent.CALL_NUMBER))
-        add(IntentKeyword("call toll free",            ScamIntent.CALL_NUMBER))
+        // ── CALL_NUMBER (IVR press options + idiomatic) ────────────
         add(IntentKeyword("toll free number",          ScamIntent.CALL_NUMBER))
         add(IntentKeyword("helpline number",           ScamIntent.CALL_NUMBER))
         add(IntentKeyword("customer support number",   ScamIntent.CALL_NUMBER))
         add(IntentKeyword("whatsapp us",               ScamIntent.CALL_NUMBER))
         add(IntentKeyword("whatsapp now",              ScamIntent.CALL_NUMBER))
         add(IntentKeyword("whatsapp on",               ScamIntent.CALL_NUMBER))
-        add(IntentKeyword("call this number",          ScamIntent.CALL_NUMBER))
-        add(IntentKeyword("call immediately",          ScamIntent.CALL_NUMBER))
-        add(IntentKeyword("call back",                 ScamIntent.CALL_NUMBER))
-        add(IntentKeyword("call now",                  ScamIntent.CALL_NUMBER))
+        add(IntentKeyword("aap call karein",           ScamIntent.CALL_NUMBER))  // Hindi: you call
+        add(IntentKeyword("humein call karein",        ScamIntent.CALL_NUMBER))  // Hindi: call us
+        add(IntentKeyword("abhi call karein",          ScamIntent.CALL_NUMBER))  // Hindi: call now
+        add(IntentKeyword("sampark karein",            ScamIntent.CALL_NUMBER))  // Hindi: contact us
         add(IntentKeyword("press star",                ScamIntent.CALL_NUMBER))
         add(IntentKeyword("press hash",                ScamIntent.CALL_NUMBER))
         add(IntentKeyword("press pound",               ScamIntent.CALL_NUMBER))
@@ -309,24 +499,14 @@ object IntentExtractor {
         add(IntentKeyword("press 1",                   ScamIntent.CALL_NUMBER))
         add(IntentKeyword("press l",                   ScamIntent.CALL_NUMBER))  // "press 1" after 1→l normalization
         add(IntentKeyword("press o",                   ScamIntent.CALL_NUMBER))  // "press 0" after 0→o normalization
-        add(IntentKeyword("aap call karein",           ScamIntent.CALL_NUMBER))  // Hindi: you call
-        add(IntentKeyword("humein call karein",        ScamIntent.CALL_NUMBER))  // Hindi: call us
-        add(IntentKeyword("abhi call karein",          ScamIntent.CALL_NUMBER))  // Hindi: call now
-        add(IntentKeyword("sampark karein",            ScamIntent.CALL_NUMBER))  // Hindi: contact us
         add(IntentKeyword("dial",                      ScamIntent.CALL_NUMBER))
 
-        // ── SCAN_QR ─────────────────────────────────────────────────────
-        add(IntentKeyword("scan this qr code",         ScamIntent.SCAN_QR))
-        add(IntentKeyword("scan this code",            ScamIntent.SCAN_QR))
-        add(IntentKeyword("scan qr code",              ScamIntent.SCAN_QR))
-        add(IntentKeyword("scan qr",                   ScamIntent.SCAN_QR))
-        add(IntentKeyword("qr code scan karo",         ScamIntent.SCAN_QR))  // Hindi
+        // ── SCAN_QR (standalone) ────────────────────────────────────
         add(IntentKeyword("qr code",                   ScamIntent.SCAN_QR))
 
-        // ── KYC_UPDATE ──────────────────────────────────────────────────
+        // ── KYC_UPDATE (noun-phrase patterns) ──────────────────────
         add(IntentKeyword("kyc verification pending",  ScamIntent.KYC_UPDATE))
         add(IntentKeyword("kyc not completed",         ScamIntent.KYC_UPDATE))
-        add(IntentKeyword("complete your kyc",         ScamIntent.KYC_UPDATE))
         add(IntentKeyword("video kyc",                 ScamIntent.KYC_UPDATE))
         add(IntentKeyword("aadhar kyc",                ScamIntent.KYC_UPDATE))
         add(IntentKeyword("aadhaar kyc",               ScamIntent.KYC_UPDATE))
@@ -336,21 +516,14 @@ object IntentExtractor {
         add(IntentKeyword("wallet kyc",                ScamIntent.KYC_UPDATE))
         add(IntentKeyword("minimum kyc",               ScamIntent.KYC_UPDATE))
         add(IntentKeyword("full kyc",                  ScamIntent.KYC_UPDATE))
-        add(IntentKeyword("kyc documents",             ScamIntent.KYC_UPDATE))
-        add(IntentKeyword("submit kyc",                ScamIntent.KYC_UPDATE))
-        add(IntentKeyword("kyc complete karo",         ScamIntent.KYC_UPDATE))  // Hindi
-        add(IntentKeyword("update kyc",                ScamIntent.KYC_UPDATE))
         add(IntentKeyword("kyc verification",          ScamIntent.KYC_UPDATE))
         add(IntentKeyword("kyc expired",               ScamIntent.KYC_UPDATE))
-        add(IntentKeyword("kyc update",                ScamIntent.KYC_UPDATE))
-        add(IntentKeyword("complete kyc",              ScamIntent.KYC_UPDATE))
-        add(IntentKeyword("reverify kyc",              ScamIntent.KYC_UPDATE))
-        add(IntentKeyword("re kyc",                    ScamIntent.KYC_UPDATE))
         add(IntentKeyword("kyc pending",               ScamIntent.KYC_UPDATE))
+        add(IntentKeyword("re kyc",                    ScamIntent.KYC_UPDATE))
         add(IntentKeyword("ekyc",                      ScamIntent.KYC_UPDATE))
         add(IntentKeyword("kyc",                       ScamIntent.KYC_UPDATE))
 
-        // ── GIFT_CARD ───────────────────────────────────────────────────
+        // ── GIFT_CARD (brand-specific + standalone) ─────────────────
         add(IntentKeyword("google play gift card",     ScamIntent.GIFT_CARD))
         add(IntentKeyword("apple gift card",           ScamIntent.GIFT_CARD))
         add(IntentKeyword("amazon gift card",          ScamIntent.GIFT_CARD))
@@ -360,16 +533,13 @@ object IntentExtractor {
         add(IntentKeyword("google play card",          ScamIntent.GIFT_CARD))
         add(IntentKeyword("itunes card",               ScamIntent.GIFT_CARD))
         add(IntentKeyword("amazon card",               ScamIntent.GIFT_CARD))
-        add(IntentKeyword("buy voucher",               ScamIntent.GIFT_CARD))
-        add(IntentKeyword("voucher code",              ScamIntent.GIFT_CARD))
-        add(IntentKeyword("redeem code",               ScamIntent.GIFT_CARD))
-        add(IntentKeyword("scratch card",              ScamIntent.GIFT_CARD))
         add(IntentKeyword("gift voucher",              ScamIntent.GIFT_CARD))
         add(IntentKeyword("gift card",                 ScamIntent.GIFT_CARD))
+        add(IntentKeyword("redeem code",               ScamIntent.GIFT_CARD))
+        add(IntentKeyword("scratch card",              ScamIntent.GIFT_CARD))
+        add(IntentKeyword("voucher code",              ScamIntent.GIFT_CARD))
 
-        // ── LOTTERY_CLAIM ────────────────────────────────────────────────
-        // Prize/lucky-draw scams are one of the most common in India.
-        // Scammers impersonate banks, telecom, e-commerce to run fake draws.
+        // ── LOTTERY_CLAIM (hardcoded only — sentence-level patterns) ─
         add(IntentKeyword("congratulations you have won", ScamIntent.LOTTERY_CLAIM))
         add(IntentKeyword("congratulations you won",   ScamIntent.LOTTERY_CLAIM))
         add(IntentKeyword("you have been selected as", ScamIntent.LOTTERY_CLAIM))
@@ -403,9 +573,7 @@ object IntentExtractor {
         add(IntentKeyword("inam jeeta",                ScamIntent.LOTTERY_CLAIM))  // alternate
         add(IntentKeyword("inaam claim",               ScamIntent.LOTTERY_CLAIM))  // Hindi: claim prize
 
-        // ── INVESTMENT_FRAUD ────────────────────────────────────────────
-        // Fake SEBI advisors, trading tip groups, guaranteed return schemes.
-        // A key signal: real regulated entities NEVER guarantee returns.
+        // ── INVESTMENT_FRAUD (hardcoded only — compound phrases) ────
         add(IntentKeyword("guaranteed monthly returns",  ScamIntent.INVESTMENT_FRAUD))
         add(IntentKeyword("guaranteed fixed returns",    ScamIntent.INVESTMENT_FRAUD))
         add(IntentKeyword("guaranteed daily profit",     ScamIntent.INVESTMENT_FRAUD))
@@ -439,9 +607,7 @@ object IntentExtractor {
         add(IntentKeyword("crypto profit",               ScamIntent.INVESTMENT_FRAUD))
         add(IntentKeyword("paisa double",                ScamIntent.INVESTMENT_FRAUD))  // Hindi: money double
 
-        // ── JOB_SCAM ────────────────────────────────────────────────────
-        // Work-from-home, WhatsApp/YouTube task scams, fake job offers.
-        // Registration/joining fee = scam signal.
+        // ── JOB_SCAM (hardcoded only — compound phrases) ────────────
         add(IntentKeyword("earn money from home",       ScamIntent.JOB_SCAM))
         add(IntentKeyword("work from home job",         ScamIntent.JOB_SCAM))
         add(IntentKeyword("earn from home",             ScamIntent.JOB_SCAM))
@@ -474,9 +640,7 @@ object IntentExtractor {
         add(IntentKeyword("ghar par kaam",              ScamIntent.JOB_SCAM))  // Hindi: work at home
         add(IntentKeyword("freelance job",              ScamIntent.JOB_SCAM))
 
-        // ── LOAN_FRAUD ──────────────────────────────────────────────────
-        // Fake loan apps, pre-approved loan scams, processing-fee-before-disbursement fraud.
-        // Key signal: any real bank/NBFC disburses FIRST, fees come after.
+        // ── LOAN_FRAUD (hardcoded only — compound phrases) ──────────
         add(IntentKeyword("pre approved personal loan", ScamIntent.LOAN_FRAUD))
         add(IntentKeyword("pre approved loan",          ScamIntent.LOAN_FRAUD))
         add(IntentKeyword("instant personal loan",      ScamIntent.LOAN_FRAUD))
@@ -505,9 +669,7 @@ object IntentExtractor {
         add(IntentKeyword("emi waiver",                 ScamIntent.LOAN_FRAUD))
         add(IntentKeyword("tatkaal loan",               ScamIntent.LOAN_FRAUD))  // Hindi: immediate loan
 
-        // ── FAKE_REFUND ─────────────────────────────────────────────────
-        // Scammers impersonate banks/e-commerce to trick users into
-        // "processing" a refund by sharing OTP or paying a fee.
+        // ── FAKE_REFUND (domain-specific noun phrases) ──────────────
         add(IntentKeyword("duplicate payment refund",   ScamIntent.FAKE_REFUND))
         add(IntentKeyword("overpayment refund",         ScamIntent.FAKE_REFUND))
         add(IntentKeyword("insurance refund",           ScamIntent.FAKE_REFUND))
@@ -515,9 +677,6 @@ object IntentExtractor {
         add(IntentKeyword("tds refund pending",         ScamIntent.FAKE_REFUND))
         add(IntentKeyword("emi refund",                 ScamIntent.FAKE_REFUND))
         add(IntentKeyword("refund will be credited",    ScamIntent.FAKE_REFUND))
-        add(IntentKeyword("process your refund",        ScamIntent.FAKE_REFUND))
-        add(IntentKeyword("claim your refund",          ScamIntent.FAKE_REFUND))
-        add(IntentKeyword("get your refund",            ScamIntent.FAKE_REFUND))
         add(IntentKeyword("refund processing fee",      ScamIntent.FAKE_REFUND))
         add(IntentKeyword("refund processing",          ScamIntent.FAKE_REFUND))
         add(IntentKeyword("refund pending",             ScamIntent.FAKE_REFUND))
@@ -543,6 +702,12 @@ object IntentExtractor {
      * intent category — if multiple keywords from the same category match,
      * only the longest (most specific) one is reported.
      *
+     * Uses a dual engine:
+     *  1. **ComboRules** — combinatorial action×object matching with
+     *     proximity window (checked first, broader coverage).
+     *  2. **IntentKeywords** — exact phrase matching for fixed/idiomatic
+     *     patterns (checked second, overlays combo results).
+     *
      * @param normalizedText output of [TextNormalizer.normalize]
      * @return list of [DetectedIntent], deduplicated by category;
      *         empty list if no intents found
@@ -550,23 +715,35 @@ object IntentExtractor {
     fun extract(normalizedText: String): List<DetectedIntent> {
         if (normalizedText.isBlank()) return emptyList()
 
-        // Track the best (longest) match per intent category
-        val bestPerCategory = mutableMapOf<ScamIntent, IntentKeyword>()
+        // Track the best match per intent category
+        val bestPerCategory = mutableMapOf<ScamIntent, String>()
 
+        // ── Pass 1: Combo rules (broader coverage) ──────────────────
+        for (rule in comboRules) {
+            if (rule.intent in bestPerCategory) continue  // already matched by an earlier rule
+            val matched = matchComboRule(normalizedText, rule)
+            if (matched != null) {
+                bestPerCategory[rule.intent] = matched
+            }
+        }
+
+        // ── Pass 2: Hardcoded keywords (longest-first, specific) ────
         for (entry in intentKeywords) {
             val pos = indexOfWholePhrase(normalizedText, entry.keyword)
             if (pos != -1) {
-                // Keep the first match per category (longest due to sort order)
-                if (entry.intent !in bestPerCategory) {
-                    bestPerCategory[entry.intent] = entry
+                // Only override combo match if hardcoded keyword is longer
+                // (more specific), or if no combo match exists yet.
+                val existing = bestPerCategory[entry.intent]
+                if (existing == null || entry.keyword.length > existing.length) {
+                    bestPerCategory[entry.intent] = entry.keyword
                 }
             }
         }
 
-        return bestPerCategory.map { (intent, keyword) ->
+        return bestPerCategory.map { (intent, matched) ->
             DetectedIntent(
                 intent = intent,
-                matched = keyword.keyword
+                matched = matched
             )
         }
     }
@@ -579,21 +756,135 @@ object IntentExtractor {
      */
     fun hasAnyIntent(normalizedText: String): Boolean {
         if (normalizedText.isBlank()) return false
+
+        // Quick check: combo rules first (often broader matches)
+        for (rule in comboRules) {
+            if (matchComboRule(normalizedText, rule) != null) return true
+        }
+
+        // Fallback: hardcoded keywords
         return intentKeywords.any { entry ->
             indexOfWholePhrase(normalizedText, entry.keyword) != -1
         }
     }
 
     // ═══════════════════════════════════════════════════════════════════
-    //  INTERNAL
+    //  INTERNAL — Combo Rule Matching
+    // ═══════════════════════════════════════════════════════════════════
+
+    /**
+     * Attempts to match a [ComboRule] against the given text.
+     *
+     * Searches for any word from [ComboRule.word1Set] appearing within
+     * [ComboRule.maxGap] words before any word from [ComboRule.word2Set].
+     * If [ComboRule.reversible], also checks word2 before word1.
+     *
+     * Multi-word phrases in word sets (e.g. "upi pin") are matched as
+     * contiguous whole phrases, then treated as a single "token position"
+     * for gap calculation.
+     *
+     * @return the matched phrase pair (e.g. "transfer money") or null
+     */
+    private fun matchComboRule(text: String, rule: ComboRule): String? {
+        // Find all positions of word1Set phrases in text
+        val word1Hits = findAllPhrasePositions(text, rule.word1Set)
+        if (word1Hits.isEmpty() && !rule.reversible) return null
+
+        val word2Hits = findAllPhrasePositions(text, rule.word2Set)
+        if (word2Hits.isEmpty()) return null
+
+        if (word1Hits.isEmpty() && rule.reversible) {
+            // Only reversed direction possible — but word1Hits is empty
+            return null
+        }
+
+        // Check forward direction: word1 before word2 within maxGap
+        for ((w1Phrase, _, w1End) in word1Hits) {
+            for ((w2Phrase, w2Start, _) in word2Hits) {
+                if (w2Start > w1End) {
+                    val gap = countWordsBetween(text, w1End, w2Start)
+                    if (gap <= rule.maxGap) {
+                        return "$w1Phrase $w2Phrase"
+                    }
+                }
+            }
+        }
+
+        // Check reverse direction if allowed: word2 before word1
+        if (rule.reversible) {
+            for ((w2Phrase, _, w2End) in word2Hits) {
+                for ((w1Phrase, w1Start, _) in word1Hits) {
+                    if (w1Start > w2End) {
+                        val gap = countWordsBetween(text, w2End, w1Start)
+                        if (gap <= rule.maxGap) {
+                            return "$w2Phrase $w1Phrase"
+                        }
+                    }
+                }
+            }
+        }
+
+        return null
+    }
+
+    /**
+     * A phrase hit: the matched phrase, its start position, and end position in the text.
+     */
+    private data class PhraseHit(
+        val phrase: String,
+        val start: Int,
+        val end: Int  // exclusive: position after last char of phrase
+    )
+
+    /**
+     * Find all word-boundary-aware occurrences of any phrase from [phrases]
+     * in [text]. Returns them sorted by position.
+     */
+    private fun findAllPhrasePositions(text: String, phrases: Set<String>): List<PhraseHit> {
+        val hits = mutableListOf<PhraseHit>()
+        for (phrase in phrases) {
+            var searchFrom = 0
+            while (searchFrom <= text.length - phrase.length) {
+                val pos = indexOfWholePhrase(text, phrase, searchFrom)
+                if (pos == -1) break
+                hits.add(PhraseHit(phrase, pos, pos + phrase.length))
+                searchFrom = pos + 1
+            }
+        }
+        return hits.sortedBy { it.start }
+    }
+
+    /**
+     * Count the number of whitespace-separated words between two positions
+     * in the text. Used to enforce the proximity window.
+     *
+     * @param text the full text
+     * @param afterEnd position after the end of the first phrase (exclusive)
+     * @param beforeStart position where the second phrase starts
+     * @return number of words in the gap (0 if adjacent with only spaces)
+     */
+    private fun countWordsBetween(text: String, afterEnd: Int, beforeStart: Int): Int {
+        if (afterEnd >= beforeStart) return 0
+        val gap = text.substring(afterEnd, beforeStart).trim()
+        if (gap.isEmpty()) return 0
+        return gap.split(' ').count { it.isNotEmpty() }
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    //  INTERNAL — Word-Boundary Phrase Search
     // ═══════════════════════════════════════════════════════════════════
 
     /**
      * Word-boundary-aware search (same logic as [EntityExtractor]).
      * Ensures "otp" matches in "share otp now" but NOT in "entropy".
+     *
+     * @param text   the text to search in
+     * @param phrase the phrase to search for
+     * @param fromIndex starting position for the search (default 0)
+     * @return the position of the match, or -1 if not found
      */
-    internal fun indexOfWholePhrase(text: String, phrase: String): Int {
-        var startIndex = 0
+    internal fun indexOfWholePhrase(text: String, phrase: String, fromIndex: Int = 0): Int {
+        var startIndex = fromIndex
         while (startIndex <= text.length - phrase.length) {
             val pos = text.indexOf(phrase, startIndex)
             if (pos == -1) return -1

@@ -125,14 +125,8 @@ class ContextExtractorTest {
         assertTrue(context.senderIsKnownFraud)
     }
 
-    @Test
-    fun `extract reads sender trust signals correctly - isHistoricallySuspicious`() {
-        val message = createBaseMessage(isContact = false, isHistoricallySuspicious = true)
-        val context = ContextExtractor.extract(message, null)
 
-        assertFalse(context.senderIsContact)
-        assertTrue(context.senderIsKnownFraud) // Known fraud should be true if historically suspicious
-    }
+
 
     @Test
     fun `extract normalizes platform string`() {

@@ -128,7 +128,7 @@ object PolicyMatchEngine {
             intents.isNotEmpty() &&
             context.containsUrl &&
             !context.urlIsTrusted &&
-            (!context.senderIsContact || context.senderIsHistoricallySuspicious)
+            !context.senderIsContact
         ) {
             val highRiskIntents = setOf(
                 ScamIntent.SHARE_OTP,

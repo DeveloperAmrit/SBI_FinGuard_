@@ -490,7 +490,7 @@ class DeterministicPolicyEngineTest {
     }
 
     @Test
-    fun `DB integration - historically suspicious sender`() {
+    fun `DB integration - historically suspicious sender is NOT automatic fraud`() {
         val message = createMessage(
             content = "Check this offer!",
             isHistoricallySuspicious = true
@@ -498,7 +498,8 @@ class DeterministicPolicyEngineTest {
 
         val output = DeterministicPolicyEngine.evaluate(message, null)
 
-        assertEquals(PolicyEngineResult.HIGH_CONFIDENCE_FRAUD, output.decision)
+        // Being historically suspicious does NOT mean fraud — forward to AI
+        assertEquals(PolicyEngineResult.UNKNOWN, output.decision)
     }
 
     @Test
