@@ -91,4 +91,12 @@ interface CommunicationDao {
     /** Most recent N fraud records (for compact dashboard widget). */
     @Query("SELECT * FROM captured_communications WHERE isFraud = 1 OR finalClassification = 'FRAUD' ORDER BY timestamp DESC LIMIT :limit")
     suspend fun getRecentFraudMessages(limit: Int = 50): List<CommunicationEntity>
+
+    // ── POE: Recent messages (full lookback window) ───────────────────────
+    // Used by CorrelationGraphBuilder to fetch ALL messages within the
+    // widest pattern lookback window for cross-message correlation.
+
+    /** All messages since [sinceMs], regardless of classification. */
+    @Query("SELECT * FROM captured_communications WHERE timestamp >= :sinceMs ORDER BY timestamp ASC")
+    suspend fun getRecentMessages(sinceMs: Long): List<CommunicationEntity>
 }
