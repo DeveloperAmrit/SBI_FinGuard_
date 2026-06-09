@@ -95,7 +95,7 @@ object PoeNotificationManager {
         }
 
         val builder = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(android.R.drawable.ic_dialog_alert)
             .setContentTitle(title)
             .setContentText(shortSummary)
             .setStyle(NotificationCompat.BigTextStyle()
@@ -142,7 +142,7 @@ object PoeNotificationManager {
         }
 
         val builder = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(android.R.drawable.ic_dialog_alert)
             .setContentTitle(title)
             .setContentText(summary)
             .setStyle(NotificationCompat.InboxStyle().also { style ->

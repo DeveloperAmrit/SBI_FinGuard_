@@ -81,6 +81,17 @@
             android:label="ASE Monitor"
             android:exported="false" />
 
+        <!-- ── POE Activities ─────────────────────────────────────────────── -->
+        <activity
+            android:name=".ui.PoePatternListActivity"
+            android:label="Fraud Patterns"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.PoePatternDetailActivity"
+            android:label="Pattern Detail"
+            android:exported="false" />
+
         <!-- ── Layer 1: SMS Receiver ─────────────────────────────────────────── -->
         <!--
              Do NOT add android:permission here. The android:permission attribute
