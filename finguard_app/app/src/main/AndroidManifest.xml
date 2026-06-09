@@ -85,11 +85,13 @@
         <activity
             android:name=".ui.PoePatternListActivity"
             android:label="Fraud Patterns"
+            android:theme="@style/Theme.FinGuardApp.NoActionBar"
             android:exported="false" />
 
         <activity
             android:name=".ui.PoePatternDetailActivity"
             android:label="Pattern Detail"
+            android:theme="@style/Theme.FinGuardApp.NoActionBar"
             android:exported="false" />
 
         <!-- ── Layer 1: SMS Receiver ─────────────────────────────────────────── -->

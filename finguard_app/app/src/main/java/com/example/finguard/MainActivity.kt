@@ -45,6 +45,10 @@ class MainActivity : AppCompatActivity() {
         findViewById<MaterialButton>(R.id.btnOpenLogs).setOnClickListener {
             startActivity(Intent(this, AseLogsActivity::class.java))
         }
+        
+        findViewById<MaterialButton>(R.id.btnPoePatterns).setOnClickListener {
+            startActivity(Intent(this, com.example.finguard.ui.PoePatternListActivity::class.java))
+        }
 
         requestRuntimePermissions()
     }
