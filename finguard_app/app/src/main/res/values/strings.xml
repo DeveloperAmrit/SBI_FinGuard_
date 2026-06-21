@@ -15,4 +15,36 @@
     <string name="filter_l3">IDENTITY</string>
     <string name="filter_l4">URL</string>
     <string name="filter_l5">AI/POLICY</string>
+
+    <!-- ── Home Page Strings ──────────────────────────────────────── -->
+    <string name="home_finguard">FinGuard</string>
+    <string name="home_subtitle">Active Threat Protection</string>
+    <string name="home_greeting_morning">Good Morning</string>
+    <string name="home_greeting_afternoon">Good Afternoon</string>
+    <string name="home_greeting_evening">Good Evening</string>
+    <string name="home_protected">You are Protected!</string>
+    <string name="home_ai_engine_active">AI Engine: Active</string>
+    <string name="home_last_scan">Last Scan: %s</string>
+    <string name="home_risk_low">Risk: Low</string>
+    <string name="home_risk_medium">Risk: Medium</string>
+    <string name="home_risk_high">Risk: High</string>
+    <string name="home_threats_blocked">%d Threats Blocked</string>
+    <string name="home_quick_actions">Quick Actions</string>
+    <string name="home_scan">Scan</string>
+    <string name="home_report">Report</string>
+    <string name="home_family">Family</string>
+    <string name="home_emergency">Emergency</string>
+    <string name="home_live_alerts">Live Alerts</string>
+    <string name="home_see_ai">See AI</string>
+    <string name="home_security_score">Your Security Score</string>
+    <string name="home_score_title">Your Cyber Hygiene Score Card!</string>
+    <string name="home_score_subtitle">How to increase your score? Read More.</string>
+    <string name="home_nav_home">Home</string>
+    <string name="home_nav_scan">Scan</string>
+    <string name="home_nav_guard">Guard</string>
+    <string name="home_nav_learn">Learn</string>
+    <string name="home_nav_more">More</string>
+    <string name="home_days_streak">%d Days Active Streak</string>
+    <string name="home_just_now">just now</string>
+    <string name="home_mins_ago">%d mins ago</string>
 </resources>

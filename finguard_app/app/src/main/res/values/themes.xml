@@ -3,6 +3,8 @@
     </style>
 
     <style name="Theme.FinGuardApp.NoActionBar" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">#0A0E27</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>
-

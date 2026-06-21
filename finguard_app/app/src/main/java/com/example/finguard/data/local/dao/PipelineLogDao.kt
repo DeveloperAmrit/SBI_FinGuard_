@@ -18,6 +18,10 @@ interface PipelineLogDao {
     @Query("SELECT * FROM pipeline_logs WHERE layer = :layer ORDER BY timestamp DESC")
     fun observeByLayer(layer: String): Flow<List<PipelineLogEntity>>
 
+    /** Get the single most recent log entry (for dashboard "last scan" display). */
+    @Query("SELECT * FROM pipeline_logs ORDER BY timestamp DESC LIMIT 1")
+    suspend fun getLatestLog(): PipelineLogEntity?
+
     /** Most recent N log entries (for compact summary widgets). */
     @Query("SELECT * FROM pipeline_logs ORDER BY timestamp DESC LIMIT :limit")
     suspend fun getRecent(limit: Int = 100): List<PipelineLogEntity>

@@ -36,4 +36,34 @@
     <color name="chip_unselected_bg">#2A2A2A</color>
     <color name="chip_text_selected">#000000</color>
     <color name="chip_text_unselected">#B3FFFFFF</color>
+
+    <!-- ── Home Page Design System ─────────────────────────────────── -->
+    <!-- Deep space / SBI Navy palette -->
+    <color name="home_bg_primary">#060A1A</color>
+    <color name="home_bg_secondary">#0A0E27</color>
+    <color name="home_bg_card">#0D1B2A</color>
+    <color name="home_bg_card_alt">#111827</color>
+
+    <!-- Accent palette -->
+    <color name="home_accent_indigo">#3F51B5</color>
+    <color name="home_accent_purple">#7C4DFF</color>
+    <color name="home_accent_blue">#536DFE</color>
+    <color name="home_accent_cyan">#00BCD4</color>
+    <color name="home_accent_green">#4CAF50</color>
+    <color name="home_accent_amber">#FFB300</color>
+    <color name="home_accent_red">#EF5350</color>
+
+    <!-- Text on dark backgrounds -->
+    <color name="home_text_white">#FFFFFF</color>
+    <color name="home_text_faded">#94A3B8</color>
+    <color name="home_text_muted">#64748B</color>
+
+    <!-- Status colors -->
+    <color name="status_safe_green">#66BB6A</color>
+    <color name="status_warn_amber">#FFA726</color>
+    <color name="status_danger_red">#EF5350</color>
+
+    <!-- Bottom nav -->
+    <color name="nav_active">#7C4DFF</color>
+    <color name="nav_inactive">#64748B</color>
 </resources>
