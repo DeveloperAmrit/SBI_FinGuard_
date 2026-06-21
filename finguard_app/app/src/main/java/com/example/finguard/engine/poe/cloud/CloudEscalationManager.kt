@@ -15,7 +15,7 @@ import org.json.JSONObject
 /**
  * Manages cloud escalation for borderline POE pattern matches.
  *
- * When the on-device confidence for a detected pattern is below 0.6,
+ * When the on-device confidence for a detected pattern is between 0.60 and 0.95,
  * the match is "borderline" — the on-device heuristics can't confidently
  * determine if it's a real scam or coincidental. In these cases, we
  * escalate to Gemini Flash-Lite for a second opinion.
@@ -119,6 +119,7 @@ object CloudEscalationManager {
                 )
             )
             Log.w(TAG, "Cloud analysis failed for ${pattern.id.take(8)}, will retry")
+            PipelineLogger.error(context, LAYER, "☁ Cloud analysis failed for ${pattern.id.take(8)} (API 429 Quota/Rate Limit), will retry later.")
         }
     }
 

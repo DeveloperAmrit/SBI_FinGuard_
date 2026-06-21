@@ -13,9 +13,9 @@ package com.example.finguard.engine.poe
  * 5. **Recency boost** — if the pattern is very recent (more actionable)
  *
  * The final confidence determines:
- *  - ≥ 0.8 → HIGH: Alert immediately (on-device only)
- *  - ≥ 0.6 → MEDIUM: Show warning (on-device only)
- *  - < 0.6 → Escalate to cloud (Gemini Flash-Lite) if internet available
+ *  - >= 0.95 -> HIGH: Alert immediately (on-device only)
+ *  - >= 0.60 -> MEDIUM: Escalate to cloud (Gemini Flash-Lite)
+ *  - < 0.60 -> SAFE: Ignored or dismissed
  */
 object PoeScorer {
 

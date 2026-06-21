@@ -52,9 +52,10 @@ object PoeNotificationManager {
     suspend fun notifyNewPatterns(context: Context, patternDao: PatternDao) {
         ensureChannelsCreated(context)
 
-        val activePatterns = patternDao.getPatternsNeedingCloudAnalysis(limit = 20)
-        // Also include high-confidence patterns that don't need cloud
-        val allActive = patternDao.getEscalatedPatterns() + activePatterns
+        val highConfidence = patternDao.getHighConfidenceActivePatterns()
+        // Also include patterns that were escalated and confirmed by cloud
+        val cloudConfirmed = patternDao.getUnreportedConfirmedPatterns()
+        val allActive = highConfidence + cloudConfirmed
 
         if (allActive.isEmpty()) return
 

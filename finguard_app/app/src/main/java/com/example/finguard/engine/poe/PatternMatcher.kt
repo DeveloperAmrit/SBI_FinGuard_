@@ -97,7 +97,7 @@ object PatternMatcher {
             timeWindowStartMs = match.timeWindowStartMs,
             timeWindowEndMs = match.timeWindowEndMs,
             evidenceSummary = match.evidenceSummary,
-            status = "ACTIVE",
+            status = if (match.confidence < 0.60f) "DISMISSED" else "ACTIVE",
             createdAt = System.currentTimeMillis(),
             updatedAt = System.currentTimeMillis()
         )
@@ -114,10 +114,10 @@ object PatternMatcher {
     private fun deriveSeverity(match: PatternMatch): String {
         val inherent = match.patternType.severity
         return when {
-            match.confidence >= 0.8 && inherent == PatternSeverity.CRITICAL -> "CRITICAL"
-            match.confidence >= 0.7 && inherent >= PatternSeverity.HIGH -> "HIGH"
-            match.confidence < 0.4 -> "MEDIUM"
-            else -> inherent.name
+            match.confidence >= 0.95f && inherent == PatternSeverity.CRITICAL -> "CRITICAL"
+            match.confidence >= 0.95f -> "HIGH"
+            match.confidence >= 0.60f -> "MEDIUM"
+            else -> "SAFE"
         }
     }
 }

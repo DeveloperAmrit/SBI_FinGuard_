@@ -212,6 +212,10 @@ class PolicyEngineWorker(
 
             PipelineLogger.info(applicationContext, PipelineLogger.L5,
                 "✅ Pipeline complete — messages analyzed: $totalProcessed")
+            
+            // After ASE completes successfully (or even if halted earlier), chain POE reactive scan
+            com.example.finguard.worker.PoeWorker.enqueueReactive(applicationContext)
+
             Result.success()
         } catch (e: Exception) {
             PipelineLogger.error(applicationContext, PipelineLogger.L5,

@@ -34,8 +34,12 @@ interface PatternDao {
     fun observeAllPatterns(): Flow<List<PatternEntity>>
 
     /** One-shot: patterns awaiting cloud escalation. */
-    @Query("SELECT * FROM detected_patterns WHERE status = 'ACTIVE' AND cloudAnalysisRequested = 0 AND confidence < 0.6 ORDER BY createdAt ASC LIMIT :limit")
+    @Query("SELECT * FROM detected_patterns WHERE status = 'ACTIVE' AND cloudAnalysisRequested = 0 AND confidence >= 0.60 AND confidence < 0.95 ORDER BY createdAt ASC LIMIT :limit")
     suspend fun getPatternsNeedingCloudAnalysis(limit: Int = 10): List<PatternEntity>
+
+    /** One-shot: patterns confirmed locally (>= 0.95) */
+    @Query("SELECT * FROM detected_patterns WHERE status = 'ACTIVE' AND confidence >= 0.95 ORDER BY createdAt ASC")
+    suspend fun getHighConfidenceActivePatterns(): List<PatternEntity>
 
     /** One-shot: patterns that were escalated and are awaiting cloud response. */
     @Query("SELECT * FROM detected_patterns WHERE status = 'ESCALATED' ORDER BY updatedAt ASC")
