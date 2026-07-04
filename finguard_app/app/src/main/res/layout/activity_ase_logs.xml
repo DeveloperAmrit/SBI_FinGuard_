@@ -16,6 +16,9 @@
         android:background="@color/bg_header"
         app:elevation="0dp">
 
+        <include layout="@layout/include_header" />
+
+
         <!-- Header card with title + stats -->
         <LinearLayout
             android:layout_width="match_parent"
@@ -245,7 +248,6 @@
             android:lineSpacingMultiplier="1.6"
             android:visibility="gone" />
 
-        <!-- Log list -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recyclerLogs"
             android:layout_width="match_parent"
@@ -253,6 +255,7 @@
             android:layout_weight="1"
             android:clipToPadding="false"
             android:paddingBottom="80dp"
+            tools:listitem="@layout/item_log_event"
             android:scrollbars="none" />
     </LinearLayout>
 
@@ -290,5 +293,7 @@
             app:backgroundTint="@color/outcome_fraud"
             app:cornerRadius="8dp" />
     </LinearLayout>
+
+    <include layout="@layout/include_bottom_nav" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

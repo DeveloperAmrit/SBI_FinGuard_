@@ -1,0 +1,367 @@
+================================================================================
+                     FINGUARD — SCAN PAGE DOCUMENTATION
+================================================================================
+Date Created : 2026-07-04
+Author       : AI Assistant (Antigravity)
+Version      : 1.0
+================================================================================
+
+TABLE OF CONTENTS
+─────────────────
+  1. Overview
+  2. Architecture
+  3. Files Created / Modified
+  4. Feature 1: URL Scanner
+  5. Feature 2: Device Scan
+  6. Feature 3: App Scanner
+  7. Feature 4: Document Scanner
+  8. Navigation Wiring
+  9. Security Considerations
+ 10. Dependencies
+ 11. Testing Guide
+
+================================================================================
+1. OVERVIEW
+================================================================================
+
+The Scan Page ("Scan Center") is a dedicated screen in the FinGuard app that
+provides four manual security scanning capabilities:
+
+  1. URL Scanner      — Check any URL against Google Safe Browsing API
+  2. Device Scan      — Full audit of all installed apps for malware/fake apps
+  3. App Scanner      — Deep-scan any single installed app
+  4. Document Scanner — Scan PDFs, images, Office docs for embedded threats
+
+The page is accessible via:
+  - Bottom navigation bar → "Scan" tab
+  - Home page → Quick Actions → "Scan" button
+  - Navigation drawer (can be added later)
+
+================================================================================
+2. ARCHITECTURE
+================================================================================
+
+The scan page follows the existing FinGuard architecture:
+
+  ┌─────────────────────────────────────────────────────────────────┐
+  │  ScanActivity.kt (UI Controller)                                │
+  │  ├── URL Scanner ──→ checkUrl() ──→ Safe Browsing API          │
+  │  ├── Device Scan ──→ AppRiskAnalyzer.scanAllApps()             │
+  │  ├── App Scanner ──→ AppRiskAnalyzer.scanSingleApp()           │
+  │  └── Doc Scanner ──→ DocumentScanner.scanDocument()            │
+  └─────────────────────────────────────────────────────────────────┘
+                              │
+              ┌───────────────┼───────────────┐
+              ▼               ▼               ▼
+     AppRiskAnalyzer   DocumentScanner   Room Database
+     (engine/scan/)    (engine/scan/)    (safe_browsing_cache)
+
+Key design decisions:
+  - Reuses the existing Safe Browsing API integration from UrlScannerWorker
+  - Lightweight document scanning (no heavy PDF/Office libraries)
+  - All scans run on Dispatchers.IO to avoid blocking the UI thread
+  - Results are displayed inline within each card (no separate results page)
+
+================================================================================
+3. FILES CREATED / MODIFIED
+================================================================================
+
+NEW FILES:
+──────────
+  Layout:
+    app/src/main/res/layout/activity_scan.xml
+    app/src/main/res/layout/item_scan_result.xml
+
+  Drawables:
+    app/src/main/res/drawable/bg_scan_card.xml
+    app/src/main/res/drawable/bg_scan_input.xml
+
+  Kotlin:
+    app/src/main/java/com/example/finguard/ui/ScanActivity.kt
+    app/src/main/java/com/example/finguard/ui/ScanResultAdapter.kt
+    app/src/main/java/com/example/finguard/engine/scan/AppRiskAnalyzer.kt
+    app/src/main/java/com/example/finguard/engine/scan/DocumentScanner.kt
+
+  Documentation:
+    documentation/scan_page.txt (this file)
+
+MODIFIED FILES:
+───────────────
+    app/src/main/java/com/example/finguard/MainActivity.kt
+      → Added import for ScanActivity
+      → Wired navScan and actionScan click listeners to launch ScanActivity
+
+    app/src/main/AndroidManifest.xml
+      → Registered ScanActivity with NoActionBar theme
+
+================================================================================
+4. FEATURE 1: URL SCANNER
+================================================================================
+
+PURPOSE:
+  Allow users to manually input any URL and check if it is safe or malicious.
+
+HOW IT WORKS:
+  1. User enters a URL into the EditText field
+  2. URL is normalized (prepends "https://" if missing)
+  3. Domain is extracted using java.net.URI
+  4. Multi-layered check pipeline (mirrors UrlScannerWorker L4 logic):
+
+     Step 1: Hardcoded trusted domain list
+       - Checks against 13 known-safe domains (google.com, sbi.co.in, etc.)
+       - Returns SAFE immediately if matched
+
+     Step 2: Top 10k trusted domains
+       - Loads trusted_top_10k.csv from app assets
+       - Returns SAFE if domain is in the list
+
+     Step 3: Room database cache check
+       - Checks safe_browsing_cache table for a previous scan result
+       - Cache entries expire after 7 days (604,800,000 ms)
+
+     Step 4: Google Safe Browsing API (online only)
+       - Uses SafetyNet.getClient().lookupUri() with the API key from BuildConfig
+       - Checks for TYPE_POTENTIALLY_HARMFUL_APPLICATION and TYPE_SOCIAL_ENGINEERING
+       - Caches the result in Room for future lookups
+
+RESULT DISPLAY:
+  - ✅ Green text: "This URL is safe"
+  - 🚨 Red text: "Malicious URL detected!"
+
+OFFLINE BEHAVIOR:
+  - If device is offline, the check fails open (returns SAFE)
+  - A warning could be added in future versions
+
+API KEY:
+  - Stored in local.properties as SAFE_BROWSING_API_KEY
+  - Accessed via BuildConfig.SAFE_BROWSING_API_KEY
+  - If key is empty or placeholder, the check fails open (dev mode)
+
+================================================================================
+5. FEATURE 2: DEVICE SCAN
+================================================================================
+
+PURPOSE:
+  Scan all installed applications on the device for malicious software,
+  fake banking apps (especially fake SBI YONO), sideloaded apps, and
+  apps with dangerous permission combinations.
+
+HOW IT WORKS (AppRiskAnalyzer.scanAllApps):
+  1. Gets all installed apps via PackageManager.getInstalledApplications()
+  2. Filters to user-installed apps (excludes system apps unless they
+     match a banking package name)
+  3. For each app, performs these checks:
+
+     Check 1: Install source verification
+       - Uses getInstallSourceInfo() (API 30+) or getInstallerPackageName()
+       - Flags if not from Play Store or other trusted installers
+       - Trusted installers: com.android.vending, Samsung, MIUI, Huawei, Amazon
+
+     Check 2: Fake banking app detection
+       - Compares against known official banking app package names:
+         * com.sbi.lotusintouch (SBI YONO)
+         * com.csam.icici.bank.imobile (ICICI iMobile)
+         * com.axis.mobile (Axis Mobile)
+         * net.one97.paytm (Paytm)
+         * com.phonepe.app (PhonePe)
+         * com.google.android.apps.nbu.paisa.user (Google Pay)
+         * ... and more
+       - If package name matches but NOT installed from Play Store → DANGEROUS
+
+     Check 3: Known malicious package name fragments
+       - Checks for suspicious strings in package names:
+         fakeyono, sbiyono.free, yono.mod, paytm.mod, spy.tracker, etc.
+
+     Check 4: Dangerous permission combinations
+       - Flags apps requesting 3+ dangerous permissions
+       - Specific high-risk combos:
+         * BIND_ACCESSIBILITY_SERVICE → potential keylogging/overlay attack
+         * SYSTEM_ALERT_WINDOW + READ_SMS → potential OTP theft
+
+     Check 5: Risk level determination
+       - DANGEROUS: Any 🚨 flag or confirmed fake banking app
+       - SUSPICIOUS: Any ⚠️ flag (e.g., sideloaded, many dangerous perms)
+       - SAFE: No flags
+
+RESULT DISPLAY:
+  - Summary chips: "✅ X Safe | ⚠️ Y Warn | 🚨 Z Danger"
+  - RecyclerView list showing flagged apps (or top 10 if all safe)
+  - Each row: icon, app name, primary risk reason, colored badge
+
+PROGRESS:
+  - Horizontal progress bar with status text during scan
+  - Scan runs on Dispatchers.IO
+
+================================================================================
+6. FEATURE 3: APP SCANNER
+================================================================================
+
+PURPOSE:
+  Deep-scan any single user-installed app for detailed security analysis.
+
+HOW IT WORKS:
+  1. Shows AlertDialog with list of all user-installed apps (sorted A-Z)
+  2. User selects an app
+  3. AppRiskAnalyzer.scanSingleApp() performs the same checks as device scan
+  4. Additionally displays:
+     - Package name
+     - Signing certificate SHA-256 fingerprint (first 23 chars)
+     - Install source
+     - Notable dangerous permissions (SMS, CALL, ACCESSIBILITY, OVERLAY, etc.)
+     - All risk reasons
+
+RESULT DISPLAY:
+  - Inline card showing:
+    * App name and package name
+    * Risk badge (✅ SAFE / ⚠️ SUSPICIOUS / 🚨 DANGEROUS)
+    * Install source
+    * Certificate fingerprint
+    * Notable permissions list
+    * Risk reasons
+
+================================================================================
+7. FEATURE 4: DOCUMENT SCANNER
+================================================================================
+
+PURPOSE:
+  Scan documents (PDF, images, Office files, text) for embedded malicious
+  content including URLs, suspicious keywords, and file metadata anomalies.
+
+SUPPORTED FORMATS:
+  - PDF (application/pdf)
+  - Images (image/*)
+  - Word documents (application/vnd.openxmlformats-officedocument.wordprocessingml.document)
+  - Excel spreadsheets (application/vnd.openxmlformats-officedocument.spreadsheetml.sheet)
+  - Legacy Office (application/msword, application/vnd.ms-excel)
+  - Plain text (text/plain)
+  - CSV (text/csv)
+
+HOW IT WORKS (DocumentScanner.scanDocument):
+  1. User picks a file via ActivityResultContracts.OpenDocument
+  2. File content is read as raw UTF-8 text (up to 1MB limit to avoid OOM)
+  3. Analysis performed:
+
+     Step 1: URL extraction
+       - Regex: https?://[...]+
+       - All unique URLs collected
+
+     Step 2: Suspicious pattern detection
+       - 25+ keywords: "otp", "verify your account", "kyc expired", "lottery",
+         "install this app", "download apk", "anydesk", "teamviewer", etc.
+       - UPI ID detection via regex (filters out gmail/yahoo/hotmail)
+
+     Step 3: File metadata checks
+       - Double extension detection (.pdf.exe, .doc.apk, etc.)
+       - Macro-enabled Office files (.docm, .xlsm)
+       - Abnormally small file size (< 100 bytes for PDF/DOCX)
+
+     Step 4: URL Safe Browsing verification
+       - Each extracted URL is checked via the same pipeline as Feature 1
+       - Malicious URLs are counted and reported
+
+     Step 5: Overall risk determination
+       - DANGEROUS: Any 🚨 flag or malicious URLs found
+       - SUSPICIOUS: 5+ URLs or any ⚠️ patterns
+       - SAFE: No threats
+
+RESULT DISPLAY:
+  - File name and size
+  - Overall risk badge
+  - URLs summary: "X found (Y safe, Z malicious)"
+  - List of suspicious patterns found
+
+LIMITATIONS:
+  - Uses lightweight raw text extraction (no PDF parsing library)
+  - Works well for text-based PDFs and plain documents
+  - Image-based PDFs may not yield text content (no OCR)
+  - No macro execution analysis (only detects macro-enabled file extensions)
+
+================================================================================
+8. NAVIGATION WIRING
+================================================================================
+
+Entry points to ScanActivity:
+
+  1. Bottom Navigation Bar → "Scan" (navScan)
+     → startActivity(Intent(this, ScanActivity::class.java))
+
+  2. Quick Actions → "Scan" card (actionScan)
+     → startActivity(Intent(this, ScanActivity::class.java))
+
+  3. Back button on Scan page → finish() (returns to previous activity)
+
+The ScanActivity is registered in AndroidManifest.xml with:
+  - android:theme="@style/Theme.FinGuardApp.NoActionBar"
+  - android:exported="false" (not externally accessible)
+
+================================================================================
+9. SECURITY CONSIDERATIONS
+================================================================================
+
+  - API Key Protection: Safe Browsing API key is stored in local.properties
+    (not committed to version control) and accessed via BuildConfig
+  
+  - Fail-Open Policy: When offline or API key is missing, URL checks return
+    SAFE to avoid false positives that would annoy users. This is consistent
+    with the existing UrlScannerWorker behavior.
+
+  - File Size Limits: Document scanner reads max 1MB of text to prevent OOM
+    attacks from maliciously large files.
+
+  - No Execution: Document scanner only reads and analyzes content. It never
+    executes macros, scripts, or embedded code.
+
+  - Certificate Fingerprinting: App scanner uses SHA-256 digest of the
+    signing certificate for identity verification.
+
+================================================================================
+10. DEPENDENCIES
+================================================================================
+
+No new dependencies were added. The scan page reuses existing dependencies:
+
+  - Google SafetyNet (com.google.android.gms:play-services-safetynet:18.0.1)
+    → For Google Safe Browsing API
+
+  - Room Database (androidx.room:room-runtime)
+    → For safe_browsing_cache table
+
+  - Coroutines (org.jetbrains.kotlinx:kotlinx-coroutines-android)
+    → For async scanning on IO dispatcher
+
+  - Material Components (com.google.android.material:material)
+    → For MaterialButton UI elements
+
+  - RecyclerView (androidx.recyclerview:recyclerview)
+    → For device scan results list
+
+================================================================================
+11. TESTING GUIDE
+================================================================================
+
+URL SCANNER TESTING:
+  - Enter "google.com" → Should show ✅ Safe (trusted domain)
+  - Enter "sbi.co.in" → Should show ✅ Safe (trusted domain)
+  - Enter any random domain → Will check via Safe Browsing API
+  - Test with known phishing test URLs if available
+
+DEVICE SCAN TESTING:
+  - Tap "Scan Device" → Progress bar should animate
+  - Should list all user-installed apps with risk analysis
+  - Sideloaded apps should be flagged as ⚠️ SUSPICIOUS
+  - On emulator: most apps will show as safe (all from system)
+
+APP SCANNER TESTING:
+  - Tap "Select App to Scan" → Dialog with app list
+  - Select any app → Detailed report should appear
+  - Check that permissions and install source are correct
+
+DOCUMENT SCANNER TESTING:
+  - Tap "Pick File" → System file picker opens
+  - Select a PDF with embedded URLs → URLs should be extracted
+  - Select a plain text file with "OTP" or "KYC expired" → Pattern detected
+  - Select a clean text file → Should show ✅ SAFE
+
+================================================================================
+                            END OF DOCUMENTATION
+================================================================================

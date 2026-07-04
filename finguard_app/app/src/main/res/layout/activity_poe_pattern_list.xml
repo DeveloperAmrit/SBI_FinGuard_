@@ -8,13 +8,7 @@
     android:orientation="vertical"
     android:background="@color/bg_surface">
 
-    <androidx.appcompat.widget.Toolbar
-        android:id="@+id/toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        android:background="@color/bg_header"
-        app:title="Fraud Patterns (POE)"
-        app:titleTextColor="@color/text_primary" />
+    <include layout="@layout/include_header" />
 
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tabLayout"
@@ -50,7 +44,8 @@
 
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recyclerView"
@@ -70,5 +65,7 @@
             android:visibility="gone" />
 
     </FrameLayout>
+
+    <include layout="@layout/include_bottom_nav" />
 
 </LinearLayout>

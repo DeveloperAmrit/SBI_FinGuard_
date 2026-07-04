@@ -95,6 +95,20 @@
             android:theme="@style/Theme.FinGuardApp.NoActionBar"
             android:exported="false" />
 
+        <!-- ── Scan Center ─────────────────────────────────────────────── -->
+        <activity
+            android:name=".ui.ScanActivity"
+            android:label="Scan Center"
+            android:theme="@style/Theme.FinGuardApp.NoActionBar"
+            android:exported="false" />
+
+        <!-- ── Learn Center ────────────────────────────────────────────── -->
+        <activity
+            android:name=".ui.learn.LearnActivity"
+            android:label="Learn Center"
+            android:theme="@style/Theme.FinGuardApp.NoActionBar"
+            android:exported="false" />
+
         <!-- ── Layer 1: SMS Receiver ─────────────────────────────────────────── -->
         <!--
              Do NOT add android:permission here. The android:permission attribute

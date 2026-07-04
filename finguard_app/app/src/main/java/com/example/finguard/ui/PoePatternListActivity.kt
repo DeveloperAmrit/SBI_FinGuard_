@@ -16,7 +16,7 @@ import com.google.android.material.tabs.TabLayout
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
-class PoePatternListActivity : AppCompatActivity() {
+class PoePatternListActivity : BaseActivity() {
 
     private lateinit var recyclerView: RecyclerView
     private lateinit var tvEmptyState: TextView
@@ -30,10 +30,7 @@ class PoePatternListActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_poe_pattern_list)
 
-        val toolbar = findViewById<Toolbar>(R.id.toolbar)
-        setSupportActionBar(toolbar)
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        toolbar.setNavigationOnClickListener { finish() }
+        setupCommonNavigation()
 
         recyclerView = findViewById(R.id.recyclerView)
         tvEmptyState = findViewById(R.id.tvEmptyState)

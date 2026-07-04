@@ -20,11 +20,15 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.GravityCompat
+import androidx.drawerlayout.widget.DrawerLayout
+import com.google.android.material.navigation.NavigationView
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.lifecycleScope
 import com.example.finguard.data.local.database.AppDatabase
 import com.example.finguard.ui.AseLogsActivity
 import com.example.finguard.ui.PoePatternListActivity
+import com.example.finguard.ui.ScanActivity
 import com.example.finguard.util.PipelineLogger
 import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +36,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Calendar
 
-class MainActivity : AppCompatActivity() {
+import com.example.finguard.ui.BaseActivity
+
+class MainActivity : BaseActivity() {
 
     private val roleRequestLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -59,6 +65,9 @@ class MainActivity : AppCompatActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
         setContentView(R.layout.activity_main)
+
+        setupCommonNavigation()
+        setActiveNavTab(R.id.navHome)
 
         // Dynamically apply status bar inset as padding on the header
         val headerBar = findViewById<RelativeLayout>(R.id.headerBar)
@@ -152,7 +161,7 @@ class MainActivity : AppCompatActivity() {
 
         // Quick actions
         findViewById<View>(R.id.actionScan).setOnClickListener {
-            Toast.makeText(this, "Initiating deep scan...", Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this, ScanActivity::class.java))
         }
 
         findViewById<View>(R.id.actionReport).setOnClickListener {
@@ -172,18 +181,19 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, AseLogsActivity::class.java))
         }
 
-        // Bottom nav
-        findViewById<View>(R.id.navScan).setOnClickListener {
-            Toast.makeText(this, "Scan tab coming soon", Toast.LENGTH_SHORT).show()
-        }
-        findViewById<View>(R.id.navGuard).setOnClickListener {
-            Toast.makeText(this, "Guard tab coming soon", Toast.LENGTH_SHORT).show()
-        }
-        findViewById<View>(R.id.navLearn).setOnClickListener {
-            Toast.makeText(this, "Learn tab coming soon", Toast.LENGTH_SHORT).show()
-        }
-        findViewById<View>(R.id.navMore).setOnClickListener {
-            Toast.makeText(this, "More options coming soon", Toast.LENGTH_SHORT).show()
+        val drawerLayout = findViewById<DrawerLayout>(R.id.drawerLayout)
+        
+        val navView = findViewById<NavigationView>(R.id.navView)
+        navView.setNavigationItemSelectedListener { menuItem ->
+            when (menuItem.itemId) {
+                R.id.nav_drawer_home -> { /* Already on home, do nothing */ }
+                R.id.nav_profile -> Toast.makeText(this, "Profile clicked", Toast.LENGTH_SHORT).show()
+                R.id.nav_ase_logs -> startActivity(Intent(this, AseLogsActivity::class.java))
+                R.id.nav_poe_logs -> startActivity(Intent(this, PoePatternListActivity::class.java))
+                R.id.nav_settings -> Toast.makeText(this, "Settings clicked", Toast.LENGTH_SHORT).show()
+            }
+            drawerLayout.closeDrawer(GravityCompat.START)
+            true
         }
     }
 
@@ -251,6 +261,15 @@ class MainActivity : AppCompatActivity() {
                         }
                     )
                 )
+                
+                // Update hygiene score badge
+                val tvHygieneScore = findViewById<TextView>(R.id.tvHygieneScore)
+                tvHygieneScore.text = "🛡️ Hygiene: $score"
+                if (score > 70) {
+                    tvHygieneScore.setBackgroundResource(R.drawable.bg_hygiene_green)
+                } else {
+                    tvHygieneScore.setBackgroundResource(R.drawable.bg_hygiene_red)
+                }
 
                 // Update live alerts with real data
                 updateLiveAlerts(fraudCount, suspiciousCount)

@@ -33,7 +33,7 @@ import java.text.NumberFormat
  *   - "Inject Fraud SMS" — pushes a high-risk scam message to test fraud detection
  *   - "Clear Logs" — wipes the log table
  */
-class AseLogsActivity : AppCompatActivity() {
+class AseLogsActivity : BaseActivity() {
 
     // ── Views ──────────────────────────────────────────────────────────────
     private lateinit var recyclerLogs: RecyclerView
@@ -60,6 +60,8 @@ class AseLogsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_ase_logs)
+        
+        setupCommonNavigation()
 
         // ── Bind views ─────────────────────────────────────────────────────
         recyclerLogs    = findViewById(R.id.recyclerLogs)

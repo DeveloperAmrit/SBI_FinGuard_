@@ -1,12 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout
+<androidx.drawerlayout.widget.DrawerLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/drawerLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_page_dark"
     tools:context=".MainActivity">
+
+    <androidx.coordinatorlayout.widget.CoordinatorLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_page_dark">
 
     <!-- ═══════════════════════════════════════════════════════════════
          SCROLLABLE CONTENT
@@ -25,84 +30,7 @@
             android:orientation="vertical">
 
             <!-- ─── TOP HEADER BAR ─────────────────────────────────── -->
-            <RelativeLayout
-                android:id="@+id/headerBar"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_gradient_header"
-                android:paddingHorizontal="20dp"
-                android:paddingBottom="20dp">
-
-                <!-- Shield icon + branding -->
-                <LinearLayout
-                    android:id="@+id/brandingGroup"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_centerVertical="true"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="🛡️"
-                        android:textSize="28sp" />
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="sans-serif-medium"
-                            android:letterSpacing="0.05"
-                            android:text="@string/home_finguard"
-                            android:textColor="@color/home_text_white"
-                            android:textSize="20sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/home_subtitle"
-                            android:textColor="@color/home_text_faded"
-                            android:textSize="11sp"
-                            android:letterSpacing="0.08" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <!-- Right icons: notification + profile -->
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:layout_centerVertical="true"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
-
-                    <TextView
-                        android:id="@+id/btnNotification"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:background="@drawable/bg_icon_circle"
-                        android:gravity="center"
-                        android:text="🔔"
-                        android:textSize="18sp" />
-
-                    <TextView
-                        android:id="@+id/btnProfile"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:layout_marginStart="10dp"
-                        android:background="@drawable/bg_icon_circle"
-                        android:gravity="center"
-                        android:text="👤"
-                        android:textSize="18sp" />
-                </LinearLayout>
-            </RelativeLayout>
+            <include layout="@layout/include_header" />
 
             <!-- ─── GREETING + STREAK ─────────────────────────────── -->
             <LinearLayout
@@ -125,7 +53,7 @@
                     tools:text="Good Morning, User" />
 
                 <TextView
-                    android:id="@+id/tvStreak"
+                    android:id="@+id/tvHygieneScore"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_streak_badge"
@@ -133,7 +61,7 @@
                     android:gravity="center"
                     android:paddingHorizontal="14dp"
                     android:paddingVertical="6dp"
-                    android:text="🔥 7 Days Streak"
+                    tools:text="🛡️ Hygiene: 100"
                     android:textColor="@color/home_text_white"
                     android:textSize="11sp"
                     android:textStyle="bold" />
@@ -182,8 +110,8 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="match_parent"
                                 android:gravity="center"
-                                android:text="✅"
-                                android:textSize="32sp" />
+                                android:text="🛡️"
+                                android:textSize="36sp" />
                         </FrameLayout>
 
                         <LinearLayout
@@ -199,20 +127,23 @@
                                 android:fontFamily="sans-serif-medium"
                                 android:text="@string/home_protected"
                                 android:textColor="@color/home_text_white"
-                                android:textSize="20sp"
+                                android:textSize="22sp"
                                 android:textStyle="bold" />
 
                             <LinearLayout
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
+                                android:layout_marginTop="6dp"
+                                android:background="@drawable/bg_ai_active_pill"
                                 android:gravity="center_vertical"
+                                android:paddingHorizontal="10dp"
+                                android:paddingVertical="4dp"
                                 android:orientation="horizontal">
 
                                 <View
                                     android:id="@+id/dotActive"
-                                    android:layout_width="8dp"
-                                    android:layout_height="8dp"
+                                    android:layout_width="6dp"
+                                    android:layout_height="6dp"
                                     android:background="@drawable/dot_active_green" />
 
                                 <TextView
@@ -221,14 +152,15 @@
                                     android:layout_marginStart="6dp"
                                     android:text="@string/home_ai_engine_active"
                                     android:textColor="@color/status_safe_green"
-                                    android:textSize="13sp" />
+                                    android:textStyle="bold"
+                                    android:textSize="11sp" />
                             </LinearLayout>
 
                             <TextView
                                 android:id="@+id/tvLastScan"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
+                                android:layout_marginTop="6dp"
                                 android:textColor="@color/home_text_muted"
                                 android:textSize="12sp"
                                 tools:text="Last Scan: 2 Mins Ago" />
@@ -281,7 +213,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="20dp"
-                android:layout_marginTop="28dp"
+                android:layout_marginTop="36dp"
                 android:fontFamily="sans-serif-medium"
                 android:text="@string/home_quick_actions"
                 android:textColor="@color/home_text_white"
@@ -291,7 +223,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="16dp"
                 android:gravity="center"
                 android:orientation="horizontal"
                 android:paddingHorizontal="12dp">
@@ -697,132 +629,15 @@
     <!-- ═══════════════════════════════════════════════════════════════
          BOTTOM NAVIGATION BAR
          ═══════════════════════════════════════════════════════════════ -->
-    <LinearLayout
-        android:id="@+id/bottomNav"
-        android:layout_width="match_parent"
-        android:layout_height="72dp"
-        android:layout_gravity="bottom"
-        android:background="@drawable/bg_bottom_nav"
-        android:elevation="8dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="8dp">
+    <include layout="@layout/include_bottom_nav" />
 
-        <!-- Home (active) -->
-        <LinearLayout
-            android:id="@+id/navHome"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical">
+    </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="🏠"
-                android:textSize="22sp" />
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/home_nav_home"
-                android:textColor="@color/nav_active"
-                android:textSize="10sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+    <com.google.android.material.navigation.NavigationView
+        android:id="@+id/navView"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:layout_gravity="start"
+        app:menu="@menu/drawer_menu" />
 
-        <!-- Scan -->
-        <LinearLayout
-            android:id="@+id/navScan"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="🔍"
-                android:textSize="22sp" />
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/home_nav_scan"
-                android:textColor="@color/nav_inactive"
-                android:textSize="10sp" />
-        </LinearLayout>
-
-        <!-- Guard -->
-        <LinearLayout
-            android:id="@+id/navGuard"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="🛡️"
-                android:textSize="22sp" />
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/home_nav_guard"
-                android:textColor="@color/nav_inactive"
-                android:textSize="10sp" />
-        </LinearLayout>
-
-        <!-- Learn -->
-        <LinearLayout
-            android:id="@+id/navLearn"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="📚"
-                android:textSize="22sp" />
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/home_nav_learn"
-                android:textColor="@color/nav_inactive"
-                android:textSize="10sp" />
-        </LinearLayout>
-
-        <!-- More -->
-        <LinearLayout
-            android:id="@+id/navMore"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="⚙️"
-                android:textSize="22sp" />
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/home_nav_more"
-                android:textColor="@color/nav_inactive"
-                android:textSize="10sp" />
-        </LinearLayout>
-    </LinearLayout>
-
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+</androidx.drawerlayout.widget.DrawerLayout>

@@ -1,0 +1,111 @@
+package com.example.finguard.ui
+
+import android.content.Intent
+import android.view.View
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.GravityCompat
+import androidx.drawerlayout.widget.DrawerLayout
+import com.example.finguard.MainActivity
+import com.example.finguard.R
+import com.example.finguard.ui.learn.LearnActivity
+
+/**
+ * BaseActivity — Shared navigation setup for all FinGuard screens.
+ *
+ * Provides common header bar and bottom navigation click handling.
+ * All activities that display the persistent header + bottom nav should
+ * extend this class and call [setupCommonNavigation] in onCreate.
+ */
+open class BaseActivity : AppCompatActivity() {
+
+    /**
+     * Call this in onCreate() after setContentView() to wire up the
+     * header bar (hamburger menu) and bottom navigation bar click listeners.
+     */
+    protected fun setupCommonNavigation() {
+        setupBottomNav()
+        setupHeaderMenu()
+    }
+
+    private fun setupBottomNav() {
+        // Home
+        findViewById<View>(R.id.navHome)?.setOnClickListener {
+            if (this !is MainActivity) {
+                val intent = Intent(this, MainActivity::class.java)
+                intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                startActivity(intent)
+                finish()
+            }
+        }
+
+        // Scan
+        findViewById<View>(R.id.navScan)?.setOnClickListener {
+            if (this !is ScanActivity) {
+                val intent = Intent(this, ScanActivity::class.java)
+                startActivity(intent)
+                if (this !is MainActivity) finish()
+            }
+        }
+
+        // Guard
+        findViewById<View>(R.id.navGuard)?.setOnClickListener {
+            Toast.makeText(this, "Guard tab coming soon", Toast.LENGTH_SHORT).show()
+        }
+
+        // Learn
+        findViewById<View>(R.id.navLearn)?.setOnClickListener {
+            if (this !is LearnActivity) {
+                val intent = Intent(this, LearnActivity::class.java)
+                startActivity(intent)
+                if (this !is MainActivity) finish()
+            }
+        }
+
+        // Chatbot
+        findViewById<View>(R.id.navChatbot)?.setOnClickListener {
+            Toast.makeText(this, "Chatbot coming soon", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun setupHeaderMenu() {
+        // Hamburger menu — try drawer first, then just go home
+        findViewById<View>(R.id.navMore)?.setOnClickListener {
+            val drawerLayout = findViewById<DrawerLayout>(R.id.drawerLayout)
+            if (drawerLayout != null) {
+                drawerLayout.openDrawer(GravityCompat.START)
+            } else {
+                // No drawer on this page, navigate home
+                val intent = Intent(this, MainActivity::class.java)
+                intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                startActivity(intent)
+                finish()
+            }
+        }
+    }
+
+    /**
+     * Highlights the active tab in the bottom nav.
+     * Call after setupCommonNavigation().
+     *
+     * @param activeTabId The R.id of the active nav item (e.g., R.id.navScan)
+     */
+    protected fun setActiveNavTab(activeTabId: Int) {
+        val navIds = listOf(R.id.navHome, R.id.navScan, R.id.navGuard, R.id.navLearn, R.id.navChatbot)
+        for (navId in navIds) {
+            val navItem = findViewById<View>(navId) ?: continue
+            // Find the label TextView (second child of the LinearLayout)
+            val container = navItem as? android.widget.LinearLayout ?: continue
+            if (container.childCount >= 2) {
+                val label = container.getChildAt(1) as? android.widget.TextView ?: continue
+                if (navId == activeTabId) {
+                    label.setTextColor(getColor(R.color.nav_active))
+                    label.setTypeface(null, android.graphics.Typeface.BOLD)
+                } else {
+                    label.setTextColor(getColor(R.color.nav_inactive))
+                    label.setTypeface(null, android.graphics.Typeface.NORMAL)
+                }
+            }
+        }
+    }
+}
