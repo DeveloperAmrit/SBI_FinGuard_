@@ -64,7 +64,11 @@ open class BaseActivity : AppCompatActivity() {
 
         // Chatbot
         findViewById<View>(R.id.navChatbot)?.setOnClickListener {
-            Toast.makeText(this, "Chatbot coming soon", Toast.LENGTH_SHORT).show()
+            if (this !is com.example.finguard.ui.chat.ChatbotActivity) {
+                val intent = Intent(this, com.example.finguard.ui.chat.ChatbotActivity::class.java)
+                startActivity(intent)
+                if (this !is MainActivity) finish()
+            }
         }
     }
 
@@ -97,11 +101,14 @@ open class BaseActivity : AppCompatActivity() {
             // Find the label TextView (second child of the LinearLayout)
             val container = navItem as? android.widget.LinearLayout ?: continue
             if (container.childCount >= 2) {
+                val icon = container.getChildAt(0) as? android.widget.ImageView
                 val label = container.getChildAt(1) as? android.widget.TextView ?: continue
                 if (navId == activeTabId) {
+                    icon?.setColorFilter(getColor(R.color.nav_active))
                     label.setTextColor(getColor(R.color.nav_active))
                     label.setTypeface(null, android.graphics.Typeface.BOLD)
                 } else {
+                    icon?.setColorFilter(getColor(R.color.nav_inactive))
                     label.setTextColor(getColor(R.color.nav_inactive))
                     label.setTypeface(null, android.graphics.Typeface.NORMAL)
                 }

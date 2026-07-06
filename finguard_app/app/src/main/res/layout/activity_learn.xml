@@ -28,7 +28,7 @@
                 android:layout_height="wrap_content"
                 android:text="Learn Center"
                 android:textSize="22sp"
-                android:textColor="@color/home_text_white"
+                android:textColor="@color/text_primary"
                 android:fontFamily="sans-serif-medium"
                 android:textStyle="bold"
                 android:layout_centerVertical="true" />
@@ -48,7 +48,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Score: "
-                    android:textColor="@color/text_secondary"
+                    android:textColor="@color/text_on_primary"
+                    android:alpha="0.8"
                     android:textSize="14sp" />
                 
                 <TextView
@@ -56,7 +57,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="0"
-                    android:textColor="@color/home_text_white"
+                    android:textColor="@color/text_on_primary"
                     android:textSize="16sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -68,8 +69,8 @@
             android:layout_height="wrap_content"
             android:background="@android:color/transparent"
             app:tabTextColor="@color/text_secondary"
-            app:tabSelectedTextColor="@color/accent_primary"
-            app:tabIndicatorColor="@color/accent_primary">
+            app:tabSelectedTextColor="@color/primary_500"
+            app:tabIndicatorColor="@color/primary_500">
 
             <com.google.android.material.tabs.TabItem
                 android:layout_width="wrap_content"
@@ -105,7 +106,7 @@
                         android:layout_height="wrap_content"
                         app:cardCornerRadius="16dp"
                         app:cardElevation="0dp"
-                        app:cardBackgroundColor="@color/bg_header">
+                        app:cardBackgroundColor="@color/bg_card">
                         
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -118,7 +119,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Question 1/5"
-                                android:textColor="@color/accent_primary"
+                                android:textColor="@color/primary_500"
                                 android:textSize="12sp"
                                 android:textStyle="bold"
                                 android:layout_marginBottom="8dp" />
@@ -128,7 +129,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:text="Loading question..."
-                                android:textColor="@color/home_text_white"
+                                android:textColor="@color/text_primary"
                                 android:textSize="18sp"
                                 android:lineSpacingMultiplier="1.2"
                                 android:layout_marginBottom="24dp" />
@@ -148,9 +149,9 @@
                         android:layout_height="56dp"
                         android:layout_marginTop="24dp"
                         android:text="Next Question"
-                        android:textColor="@color/home_text_white"
+                        android:textColor="@color/text_on_primary"
                         android:visibility="gone"
-                        app:backgroundTint="@color/accent_primary"
+                        app:backgroundTint="@color/primary_500"
                         app:cornerRadius="12dp" />
                         
                     <TextView
@@ -158,7 +159,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="You've answered all questions! Great job!"
-                        android:textColor="@color/home_text_white"
+                        android:textColor="@color/text_primary"
                         android:textSize="18sp"
                         android:textStyle="bold"
                         android:gravity="center"

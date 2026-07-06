@@ -81,28 +81,28 @@ class PipelineLogAdapter : ListAdapter<PipelineLogEntity, PipelineLogAdapter.Log
 
         /** Per-layer accent color — L5 and L6 now have distinct hues. */
         private fun layerColor(layer: String): Int = when (layer) {
-            "CAPTURE"    -> Color.parseColor("#BB86FC")  // purple
-            "L2_FILTER"  -> Color.parseColor("#03DAC6")  // teal
-            "L3_IDENTITY"-> Color.parseColor("#82B1FF")  // blue
-            "L4_URL"     -> Color.parseColor("#FFD740")  // amber
-            "L5_POLICY"  -> Color.parseColor("#FF80AB")  // pink — deterministic engine
-            "L6_AI"      -> Color.parseColor("#69F0AE")  // green — AI model
-            else         -> Color.parseColor("#90A4AE")  // grey (SYSTEM)
+            "CAPTURE"    -> Color.parseColor("#6200EA")  // purple
+            "L2_FILTER"  -> Color.parseColor("#00897B")  // teal
+            "L3_IDENTITY"-> Color.parseColor("#1976D2")  // blue
+            "L4_URL"     -> Color.parseColor("#F57C00")  // orange
+            "L5_POLICY"  -> Color.parseColor("#C2185B")  // pink
+            "L6_AI"      -> Color.parseColor("#388E3C")  // green
+            else         -> Color.parseColor("#546E7A")  // grey (SYSTEM)
         }
 
         /** Per-level dot tint + message text color. */
         private fun levelColor(level: String): Int = when (level) {
-            "INFO"  -> Color.parseColor("#A5D6A7")   // green
-            "WARN"  -> Color.parseColor("#FFE082")   // amber
-            "ERROR" -> Color.parseColor("#EF9A9A")   // red
-            else    -> Color.parseColor("#546E7A")   // DEBUG — muted blue-grey
+            "INFO"  -> Color.parseColor("#4CAF50")   // green
+            "WARN"  -> Color.parseColor("#FF9800")   // amber
+            "ERROR" -> Color.parseColor("#F44336")   // red
+            else    -> Color.parseColor("#90A4AE")   // DEBUG — muted blue-grey
         }
 
         private fun messageColor(level: String): Int = when (level) {
-            "WARN"  -> Color.parseColor("#FFE082")
-            "ERROR" -> Color.parseColor("#EF9A9A")
-            "DEBUG" -> Color.parseColor("#B0BEC5")   // muted for debug noise
-            else    -> Color.parseColor("#FFFFFFFF")
+            "WARN"  -> Color.parseColor("#E65100")
+            "ERROR" -> Color.parseColor("#D32F2F")
+            "DEBUG" -> Color.parseColor("#78909C")   // muted for debug noise
+            else    -> Color.parseColor("#212121")   // almost black
         }
     }
 

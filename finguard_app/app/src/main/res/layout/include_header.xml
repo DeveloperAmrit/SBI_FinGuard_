@@ -18,20 +18,19 @@
         android:orientation="horizontal">
 
         <!-- Hamburger Menu -->
-        <TextView
+        <ImageView
             android:id="@+id/navMore"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
             android:layout_marginEnd="12dp"
-            android:text="☰"
-            android:textColor="@color/home_text_white"
-            android:textSize="24sp" />
+            android:src="@drawable/ic_menu"
+            android:tint="@color/text_primary" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="🛡️"
-            android:textSize="28sp" />
+        <ImageView
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:src="@drawable/ic_shield_filled"
+            android:tint="@color/primary_500" />
 
         <LinearLayout
             android:layout_width="wrap_content"
@@ -45,7 +44,7 @@
                 android:fontFamily="sans-serif-medium"
                 android:letterSpacing="0.05"
                 android:text="@string/home_finguard"
-                android:textColor="@color/home_text_white"
+                android:textColor="@color/text_primary"
                 android:textSize="20sp"
                 android:textStyle="bold" />
 
@@ -53,7 +52,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/home_subtitle"
-                android:textColor="@color/home_text_faded"
+                android:textColor="@color/text_secondary"
                 android:textSize="11sp"
                 android:letterSpacing="0.08" />
         </LinearLayout>
@@ -68,23 +67,25 @@
         android:orientation="horizontal"
         android:gravity="center_vertical">
 
-        <TextView
+        <ImageView
             android:id="@+id/btnNotification"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:background="@drawable/bg_icon_circle"
-            android:gravity="center"
-            android:text="🔔"
-            android:textSize="18sp" />
+            android:src="@drawable/ic_notification"
+            android:scaleType="centerInside"
+            android:padding="8dp"
+            android:tint="@color/primary_700" />
 
-        <TextView
+        <ImageView
             android:id="@+id/btnProfile"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:layout_marginStart="10dp"
             android:background="@drawable/bg_icon_circle"
-            android:gravity="center"
-            android:text="👤"
-            android:textSize="18sp" />
+            android:src="@drawable/ic_profile"
+            android:scaleType="centerInside"
+            android:padding="8dp"
+            android:tint="@color/primary_700" />
     </LinearLayout>
 </RelativeLayout>

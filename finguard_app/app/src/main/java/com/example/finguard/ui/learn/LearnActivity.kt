@@ -55,8 +55,7 @@ class LearnActivity : BaseActivity() {
         setContentView(R.layout.activity_learn)
 
         setupCommonNavigation()
-        // Assuming navLearn ID is R.id.navLearn - handled in BaseActivity setActiveNavTab?
-        // Since we didn't add navLearn to setActiveNavTab in BaseActivity, let's just highlight it manually if needed, or rely on BaseActivity if updated.
+        setActiveNavTab(R.id.navLearn)
 
         prefs = getSharedPreferences("finguard_learn_prefs", Context.MODE_PRIVATE)
         score = prefs.getInt("score", 0)

@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
-    <gradient
-        android:angle="90"
-        android:startColor="#0A0E27"
-        android:endColor="#111936"
-        android:type="linear" />
-    <stroke
-        android:width="1dp"
-        android:color="#1E293B" />
-</shape>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Top border line -->
+    <item android:bottom="-1dp" android:left="-1dp" android:right="-1dp">
+        <shape android:shape="rectangle">
+            <stroke android:width="1dp" android:color="@color/border_light" />
+            <solid android:color="@color/bg_white" />
+        </shape>
+    </item>
+</layer-list>

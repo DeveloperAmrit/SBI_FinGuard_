@@ -82,6 +82,31 @@ class MainActivity : BaseActivity() {
             insets
         }
 
+        val bottomNav = findViewById<View>(R.id.bottomNav)
+        val initialPaddingBottom = bottomNav.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(bottomNav) { view, insets ->
+            val navBarHeight = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+            view.setPadding(
+                view.paddingLeft,
+                view.paddingTop,
+                view.paddingRight,
+                initialPaddingBottom + navBarHeight
+            )
+            insets
+        }
+
+        val mainScrollView = findViewById<View>(R.id.mainScrollView)
+        ViewCompat.setOnApplyWindowInsetsListener(mainScrollView) { view, insets ->
+            val navBarHeight = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+            view.setPadding(
+                view.paddingLeft,
+                view.paddingTop,
+                view.paddingRight,
+                navBarHeight
+            )
+            insets
+        }
+
         PipelineLogger.info(applicationContext, PipelineLogger.SYSTEM, "FinGuard started")
 
         setupGreeting()
@@ -213,21 +238,30 @@ class MainActivity : BaseActivity() {
                 val totalBlocked = fraudCount + suspiciousCount
 
                 // Update threats blocked chip
-                findViewById<TextView>(R.id.chipThreatsBlocked).text =
-                    "🚫  $totalBlocked Blocked"
+                findViewById<TextView>(R.id.chipThreatsBlocked).apply {
+                    text = "$totalBlocked Blocked"
+                    setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_error_circle, 0, 0, 0)
+                    compoundDrawablePadding = 12
+                }
 
                 // Update risk level based on recent fraud
                 val chipRisk = findViewById<TextView>(R.id.chipRisk)
                 when {
                     fraudCount > 5 -> {
-                        chipRisk.text = "⚠️  Risk: High"
+                        chipRisk.text = "Risk: High"
+                        chipRisk.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_error_circle, 0, 0, 0)
+                        chipRisk.compoundDrawablePadding = 12
                         chipRisk.setBackgroundResource(R.drawable.bg_chip_blue) // will create a red variant if needed
                     }
                     fraudCount > 0 -> {
-                        chipRisk.text = "⚡  Risk: Medium"
+                        chipRisk.text = "Risk: Medium"
+                        chipRisk.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_warning_circle, 0, 0, 0)
+                        chipRisk.compoundDrawablePadding = 12
                     }
                     else -> {
-                        chipRisk.text = "🛡️  Risk: Low"
+                        chipRisk.text = "Risk: Low"
+                        chipRisk.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_check_circle, 0, 0, 0)
+                        chipRisk.compoundDrawablePadding = 12
                     }
                 }
 
@@ -264,7 +298,9 @@ class MainActivity : BaseActivity() {
                 
                 // Update hygiene score badge
                 val tvHygieneScore = findViewById<TextView>(R.id.tvHygieneScore)
-                tvHygieneScore.text = "🛡️ Hygiene: $score"
+                tvHygieneScore.text = "Hygiene: $score"
+                tvHygieneScore.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_shield, 0, 0, 0)
+                tvHygieneScore.compoundDrawablePadding = 12
                 if (score > 70) {
                     tvHygieneScore.setBackgroundResource(R.drawable.bg_hygiene_green)
                 } else {

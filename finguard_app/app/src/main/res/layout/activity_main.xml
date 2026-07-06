@@ -17,6 +17,7 @@
          SCROLLABLE CONTENT
          ═══════════════════════════════════════════════════════════════ -->
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/mainScrollView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_marginBottom="72dp"
@@ -48,7 +49,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:fontFamily="sans-serif-medium"
-                    android:textColor="@color/home_text_faded"
+                    android:textColor="@color/text_secondary"
                     android:textSize="16sp"
                     tools:text="Good Morning, User" />
 
@@ -57,12 +58,14 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_streak_badge"
+                    android:drawableStart="@drawable/ic_shield"
                     android:drawablePadding="4dp"
+                    android:drawableTint="@color/text_on_primary"
                     android:gravity="center"
                     android:paddingHorizontal="14dp"
                     android:paddingVertical="6dp"
-                    tools:text="🛡️ Hygiene: 100"
-                    android:textColor="@color/home_text_white"
+                    tools:text="Hygiene: 100"
+                    android:textColor="@color/text_on_primary"
                     android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -106,12 +109,12 @@
                                 android:alpha="0.15"
                                 android:background="@drawable/bg_score_circle" />
 
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="match_parent"
-                                android:gravity="center"
-                                android:text="🛡️"
-                                android:textSize="36sp" />
+                            <ImageView
+                                android:layout_width="36dp"
+                                android:layout_height="36dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/ic_shield_filled"
+                                android:tint="@color/text_on_primary" />
                         </FrameLayout>
 
                         <LinearLayout
@@ -126,7 +129,7 @@
                                 android:layout_height="wrap_content"
                                 android:fontFamily="sans-serif-medium"
                                 android:text="@string/home_protected"
-                                android:textColor="@color/home_text_white"
+                                android:textColor="@color/text_on_primary"
                                 android:textSize="22sp"
                                 android:textStyle="bold" />
 
@@ -151,7 +154,7 @@
                                     android:layout_height="wrap_content"
                                     android:layout_marginStart="6dp"
                                     android:text="@string/home_ai_engine_active"
-                                    android:textColor="@color/status_safe_green"
+                                    android:textColor="@color/status_safe"
                                     android:textStyle="bold"
                                     android:textSize="11sp" />
                             </LinearLayout>
@@ -161,7 +164,8 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="6dp"
-                                android:textColor="@color/home_text_muted"
+                                android:textColor="@color/text_on_primary"
+                                android:alpha="0.8"
                                 android:textSize="12sp"
                                 tools:text="Last Scan: 2 Mins Ago" />
                         </LinearLayout>
@@ -182,11 +186,13 @@
                             android:layout_weight="1"
                             android:layout_marginEnd="8dp"
                             android:background="@drawable/bg_chip_green"
+                            android:drawableStart="@drawable/ic_check_circle"
                             android:drawablePadding="6dp"
+                            android:drawableTint="@color/text_on_primary"
                             android:gravity="center"
                             android:paddingHorizontal="14dp"
-                            android:text="🛡️  Risk: Low"
-                            android:textColor="@color/home_text_white"
+                            android:text="Risk: Low"
+                            android:textColor="@color/text_on_primary"
                             android:textSize="13sp"
                             android:textStyle="bold" />
 
@@ -197,11 +203,13 @@
                             android:layout_weight="1"
                             android:layout_marginStart="8dp"
                             android:background="@drawable/bg_chip_blue"
+                            android:drawableStart="@drawable/ic_shield_filled"
                             android:drawablePadding="6dp"
+                            android:drawableTint="@color/text_on_primary"
                             android:gravity="center"
                             android:paddingHorizontal="14dp"
-                            android:text="🚫  14 Blocked"
-                            android:textColor="@color/home_text_white"
+                            android:text="14 Blocked"
+                            android:textColor="@color/text_on_primary"
                             android:textSize="13sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -216,7 +224,7 @@
                 android:layout_marginTop="36dp"
                 android:fontFamily="sans-serif-medium"
                 android:text="@string/home_quick_actions"
-                android:textColor="@color/home_text_white"
+                android:textColor="@color/text_primary"
                 android:textSize="18sp"
                 android:textStyle="bold" />
 
@@ -240,20 +248,20 @@
                     android:orientation="vertical"
                     android:paddingVertical="18dp">
 
-                    <TextView
+                    <ImageView
                         android:layout_width="44dp"
                         android:layout_height="44dp"
                         android:background="@drawable/bg_icon_circle"
-                        android:gravity="center"
-                        android:text="🔍"
-                        android:textSize="20sp" />
+                        android:padding="10dp"
+                        android:src="@drawable/ic_search"
+                        android:tint="@color/primary_500" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:text="@string/home_scan"
-                        android:textColor="@color/home_text_faded"
+                        android:textColor="@color/text_primary"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -270,20 +278,20 @@
                     android:orientation="vertical"
                     android:paddingVertical="18dp">
 
-                    <TextView
+                    <ImageView
                         android:layout_width="44dp"
                         android:layout_height="44dp"
                         android:background="@drawable/bg_icon_circle"
-                        android:gravity="center"
-                        android:text="💬"
-                        android:textSize="20sp" />
+                        android:padding="10dp"
+                        android:src="@drawable/ic_report"
+                        android:tint="@color/primary_500" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:text="@string/home_report"
-                        android:textColor="@color/home_text_faded"
+                        android:textColor="@color/text_primary"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -300,20 +308,20 @@
                     android:orientation="vertical"
                     android:paddingVertical="18dp">
 
-                    <TextView
+                    <ImageView
                         android:layout_width="44dp"
                         android:layout_height="44dp"
                         android:background="@drawable/bg_icon_circle"
-                        android:gravity="center"
-                        android:text="👨‍👩‍👧"
-                        android:textSize="20sp" />
+                        android:padding="10dp"
+                        android:src="@drawable/ic_family"
+                        android:tint="@color/primary_500" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:text="@string/home_family"
-                        android:textColor="@color/home_text_faded"
+                        android:textColor="@color/text_primary"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -330,20 +338,20 @@
                     android:orientation="vertical"
                     android:paddingVertical="18dp">
 
-                    <TextView
+                    <ImageView
                         android:layout_width="44dp"
                         android:layout_height="44dp"
                         android:background="@drawable/bg_icon_circle"
-                        android:gravity="center"
-                        android:text="⚠️"
-                        android:textSize="20sp" />
+                        android:padding="10dp"
+                        android:src="@drawable/ic_emergency"
+                        android:tint="@color/status_warn" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:text="@string/home_emergency"
-                        android:textColor="@color/home_text_faded"
+                        android:textColor="@color/text_primary"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -372,7 +380,7 @@
                         android:layout_weight="1"
                         android:fontFamily="sans-serif-medium"
                         android:text="@string/home_live_alerts"
-                        android:textColor="@color/home_text_white"
+                        android:textColor="@color/text_primary"
                         android:textSize="18sp"
                         android:textStyle="bold" />
 
@@ -381,10 +389,13 @@
                         android:layout_width="wrap_content"
                         android:layout_height="36dp"
                         android:background="@drawable/bg_button_gradient"
+                        android:drawableStart="@drawable/ic_play"
+                        android:drawableTint="@color/text_on_primary"
+                        android:drawablePadding="6dp"
                         android:gravity="center"
                         android:paddingHorizontal="18dp"
-                        android:text="▶  See AI"
-                        android:textColor="@color/home_text_white"
+                        android:text="See AI"
+                        android:textColor="@color/text_on_primary"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -400,12 +411,11 @@
                     android:orientation="horizontal"
                     android:padding="14dp">
 
-                    <TextView
+                    <ImageView
                         android:layout_width="28dp"
                         android:layout_height="28dp"
-                        android:gravity="center"
-                        android:text="🔴"
-                        android:textSize="16sp" />
+                        android:src="@drawable/ic_error_circle"
+                        android:tint="@color/status_danger" />
 
                     <TextView
                         android:id="@+id/tvAlert1"
@@ -414,7 +424,7 @@
                         android:layout_marginStart="12dp"
                         android:layout_weight="1"
                         android:text="Active threat was detected. Urgent action required."
-                        android:textColor="@color/home_text_faded"
+                        android:textColor="@color/text_secondary"
                         android:textSize="13sp"
                         android:lineSpacingExtra="2dp" />
                 </LinearLayout>
@@ -430,12 +440,11 @@
                     android:orientation="horizontal"
                     android:padding="14dp">
 
-                    <TextView
+                    <ImageView
                         android:layout_width="28dp"
                         android:layout_height="28dp"
-                        android:gravity="center"
-                        android:text="✅"
-                        android:textSize="16sp" />
+                        android:src="@drawable/ic_check_circle"
+                        android:tint="@color/status_safe" />
 
                     <TextView
                         android:id="@+id/tvAlert2"
@@ -444,7 +453,7 @@
                         android:layout_marginStart="12dp"
                         android:layout_weight="1"
                         android:text="Threat cleared by system. View details."
-                        android:textColor="@color/home_text_faded"
+                        android:textColor="@color/text_secondary"
                         android:textSize="13sp"
                         android:lineSpacingExtra="2dp" />
                 </LinearLayout>
@@ -460,12 +469,11 @@
                     android:orientation="horizontal"
                     android:padding="14dp">
 
-                    <TextView
+                    <ImageView
                         android:layout_width="28dp"
                         android:layout_height="28dp"
-                        android:gravity="center"
-                        android:text="⚠️"
-                        android:textSize="16sp" />
+                        android:src="@drawable/ic_warning_circle"
+                        android:tint="@color/status_warn" />
 
                     <TextView
                         android:id="@+id/tvAlert3"
@@ -474,7 +482,7 @@
                         android:layout_marginStart="12dp"
                         android:layout_weight="1"
                         android:text="User action required for clearance. View details."
-                        android:textColor="@color/home_text_faded"
+                        android:textColor="@color/text_secondary"
                         android:textSize="13sp"
                         android:lineSpacingExtra="2dp" />
                 </LinearLayout>
@@ -497,7 +505,7 @@
                     android:layout_height="wrap_content"
                     android:fontFamily="sans-serif-medium"
                     android:text="@string/home_security_score"
-                    android:textColor="@color/home_text_white"
+                    android:textColor="@color/text_primary"
                     android:textSize="18sp"
                     android:textStyle="bold" />
 
@@ -526,7 +534,7 @@
                             android:fontFamily="sans-serif-medium"
                             android:gravity="center"
                             android:text="94"
-                            android:textColor="@color/status_safe_green"
+                            android:textColor="@color/status_safe"
                             android:textSize="24sp"
                             android:textStyle="bold" />
                     </FrameLayout>
@@ -541,7 +549,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/home_score_title"
-                            android:textColor="@color/home_text_white"
+                            android:textColor="@color/text_primary"
                             android:textSize="14sp"
                             android:textStyle="bold" />
 
@@ -550,7 +558,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:text="@string/home_score_subtitle"
-                            android:textColor="@color/home_accent_cyan"
+                            android:textColor="@color/accent_teal_500"
                             android:textSize="12sp" />
                     </LinearLayout>
                 </LinearLayout>
@@ -571,7 +579,7 @@
                     android:layout_height="wrap_content"
                     android:fontFamily="sans-serif-medium"
                     android:text="Developer Tools"
-                    android:textColor="@color/home_text_white"
+                    android:textColor="@color/text_primary"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
@@ -580,7 +588,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:text="Debug pipeline logs and POE patterns"
-                    android:textColor="@color/home_text_muted"
+                    android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
 
                 <LinearLayout
@@ -598,11 +606,13 @@
                         android:text="ASE Logs"
                         android:textSize="12sp"
                         android:textAllCaps="false"
-                        app:backgroundTint="@color/home_accent_purple"
+                        android:textColor="@color/text_on_primary"
+                        app:backgroundTint="@color/primary_500"
                         app:cornerRadius="12dp"
-                        app:icon="@android:drawable/ic_menu_view"
+                        app:icon="@drawable/ic_terminal"
                         app:iconGravity="textStart"
-                        app:iconSize="18dp" />
+                        app:iconSize="18dp"
+                        app:iconTint="@color/text_on_primary" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnPoePatterns"
@@ -613,13 +623,13 @@
                         android:text="POE Patterns"
                         android:textSize="12sp"
                         android:textAllCaps="false"
-                        android:textColor="@color/home_text_white"
-                        app:backgroundTint="@color/home_accent_cyan"
+                        android:textColor="@color/text_on_primary"
+                        app:backgroundTint="@color/accent_teal_500"
                         app:cornerRadius="12dp"
-                        app:icon="@android:drawable/ic_menu_sort_by_size"
+                        app:icon="@drawable/ic_pattern"
                         app:iconGravity="textStart"
                         app:iconSize="18dp"
-                        app:iconTint="@color/home_text_white" />
+                        app:iconTint="@color/text_on_primary" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -638,6 +648,9 @@
         android:layout_width="wrap_content"
         android:layout_height="match_parent"
         android:layout_gravity="start"
+        android:background="@color/bg_page"
+        app:itemTextColor="@color/text_primary"
+        app:itemIconTint="@color/primary_500"
         app:menu="@menu/drawer_menu" />
 
 </androidx.drawerlayout.widget.DrawerLayout>

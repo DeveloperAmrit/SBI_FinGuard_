@@ -90,7 +90,7 @@ class ScanActivity : BaseActivity() {
         val etUrl = findViewById<EditText>(R.id.etUrlInput)
         val btnCheck = findViewById<MaterialButton>(R.id.btnCheckUrl)
         val resultContainer = findViewById<LinearLayout>(R.id.urlResultContainer)
-        val tvResultIcon = findViewById<TextView>(R.id.tvUrlResultIcon)
+        val ivResultIcon = findViewById<android.widget.ImageView>(R.id.tvUrlResultIcon)
         val tvResult = findViewById<TextView>(R.id.tvUrlResult)
 
         btnCheck.setOnClickListener {
@@ -116,11 +116,11 @@ class ScanActivity : BaseActivity() {
                 resultContainer.visibility = View.VISIBLE
 
                 if (result) {
-                    tvResultIcon.text = "✅"
+                    ivResultIcon.setImageResource(R.drawable.ic_check_circle)
                     tvResult.text = "This URL is safe.\n$url"
                     tvResult.setTextColor(getColor(R.color.status_safe_green))
                 } else {
-                    tvResultIcon.text = "🚨"
+                    ivResultIcon.setImageResource(R.drawable.ic_error_circle)
                     tvResult.text = "Malicious URL detected!\n$url"
                     tvResult.setTextColor(getColor(R.color.status_danger_red))
                 }
@@ -238,9 +238,21 @@ class ScanActivity : BaseActivity() {
                 val suspiciousCount = results.count { it.riskLevel == AppRiskAnalyzer.RiskLevel.SUSPICIOUS }
                 val dangerousCount = results.count { it.riskLevel == AppRiskAnalyzer.RiskLevel.DANGEROUS }
 
-                findViewById<TextView>(R.id.tvDeviceSafe).text = "✅ $safeCount Safe"
-                findViewById<TextView>(R.id.tvDeviceSuspicious).text = "⚠️ $suspiciousCount Warn"
-                findViewById<TextView>(R.id.tvDeviceDangerous).text = "🚨 $dangerousCount Danger"
+                findViewById<TextView>(R.id.tvDeviceSafe).apply {
+                    text = "$safeCount Safe"
+                    setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_check_circle, 0, 0, 0)
+                    compoundDrawablePadding = 8
+                }
+                findViewById<TextView>(R.id.tvDeviceSuspicious).apply {
+                    text = "$suspiciousCount Warn"
+                    setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_warning_circle, 0, 0, 0)
+                    compoundDrawablePadding = 8
+                }
+                findViewById<TextView>(R.id.tvDeviceDangerous).apply {
+                    text = "$dangerousCount Danger"
+                    setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_error_circle, 0, 0, 0)
+                    compoundDrawablePadding = 8
+                }
                 summaryContainer.visibility = View.VISIBLE
 
                 // Show only suspicious + dangerous in list (or all if none flagged)
@@ -309,15 +321,21 @@ class ScanActivity : BaseActivity() {
             // Risk badge
             when (result.riskLevel) {
                 AppRiskAnalyzer.RiskLevel.SAFE -> {
-                    tvRisk.text = "✅ SAFE"
+                    tvRisk.text = "SAFE"
+                    tvRisk.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_check_circle, 0, 0, 0)
+                    tvRisk.compoundDrawablePadding = 12
                     tvRisk.setTextColor(getColor(R.color.status_safe_green))
                 }
                 AppRiskAnalyzer.RiskLevel.SUSPICIOUS -> {
-                    tvRisk.text = "⚠️ SUSPICIOUS"
+                    tvRisk.text = "SUSPICIOUS"
+                    tvRisk.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_warning_circle, 0, 0, 0)
+                    tvRisk.compoundDrawablePadding = 12
                     tvRisk.setTextColor(getColor(R.color.status_warn_amber))
                 }
                 AppRiskAnalyzer.RiskLevel.DANGEROUS -> {
-                    tvRisk.text = "🚨 DANGEROUS"
+                    tvRisk.text = "DANGEROUS"
+                    tvRisk.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_error_circle, 0, 0, 0)
+                    tvRisk.compoundDrawablePadding = 12
                     tvRisk.setTextColor(getColor(R.color.status_danger_red))
                 }
             }
@@ -422,15 +440,21 @@ class ScanActivity : BaseActivity() {
             val tvOverallRisk = findViewById<TextView>(R.id.tvDocOverallRisk)
             when (finalRisk) {
                 DocumentScanner.RiskLevel.SAFE -> {
-                    tvOverallRisk.text = "✅ Document is SAFE"
+                    tvOverallRisk.text = "Document is SAFE"
+                    tvOverallRisk.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_check_circle, 0, 0, 0)
+                    tvOverallRisk.compoundDrawablePadding = 12
                     tvOverallRisk.setTextColor(getColor(R.color.status_safe_green))
                 }
                 DocumentScanner.RiskLevel.SUSPICIOUS -> {
-                    tvOverallRisk.text = "⚠️ SUSPICIOUS content detected"
+                    tvOverallRisk.text = "SUSPICIOUS content detected"
+                    tvOverallRisk.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_warning_circle, 0, 0, 0)
+                    tvOverallRisk.compoundDrawablePadding = 12
                     tvOverallRisk.setTextColor(getColor(R.color.status_warn_amber))
                 }
                 DocumentScanner.RiskLevel.DANGEROUS -> {
-                    tvOverallRisk.text = "🚨 DANGEROUS content detected!"
+                    tvOverallRisk.text = "DANGEROUS content detected!"
+                    tvOverallRisk.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_error_circle, 0, 0, 0)
+                    tvOverallRisk.compoundDrawablePadding = 12
                     tvOverallRisk.setTextColor(getColor(R.color.status_danger_red))
                 }
             }
@@ -440,7 +464,7 @@ class ScanActivity : BaseActivity() {
             if (scanResult.extractedUrls.isNotEmpty()) {
                 val safeUrlCount = scanResult.extractedUrls.size - maliciousUrls.size
                 tvUrls.text = "URLs found: ${scanResult.extractedUrls.size} " +
-                    "(✅ $safeUrlCount safe, 🚨 ${maliciousUrls.size} malicious)"
+                    "($safeUrlCount safe, ${maliciousUrls.size} malicious)"
                 tvUrls.visibility = View.VISIBLE
             } else {
                 tvUrls.text = "No embedded URLs found"

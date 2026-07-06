@@ -109,6 +109,14 @@
             android:theme="@style/Theme.FinGuardApp.NoActionBar"
             android:exported="false" />
 
+        <!-- ── Chatbot Center ──────────────────────────────────────────── -->
+        <activity
+            android:name=".ui.chat.ChatbotActivity"
+            android:label="Chatbot"
+            android:theme="@style/Theme.FinGuardApp.NoActionBar"
+            android:windowSoftInputMode="adjustResize"
+            android:exported="false" />
+
         <!-- ── Layer 1: SMS Receiver ─────────────────────────────────────────── -->
         <!--
              Do NOT add android:permission here. The android:permission attribute

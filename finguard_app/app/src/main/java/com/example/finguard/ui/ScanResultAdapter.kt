@@ -22,7 +22,7 @@ class ScanResultAdapter(
 ) : RecyclerView.Adapter<ScanResultAdapter.ViewHolder>() {
 
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-        val tvIcon: TextView = view.findViewById(R.id.tvScanResultIcon)
+        val ivIcon: android.widget.ImageView = view.findViewById(R.id.tvScanResultIcon)
         val tvName: TextView = view.findViewById(R.id.tvScanResultName)
         val tvDetail: TextView = view.findViewById(R.id.tvScanResultDetail)
         val tvBadge: TextView = view.findViewById(R.id.tvScanResultBadge)
@@ -41,19 +41,19 @@ class ScanResultAdapter(
 
         when (item.riskLevel) {
             AppRiskAnalyzer.RiskLevel.SAFE -> {
-                holder.tvIcon.text = "✅"
+                holder.ivIcon.setImageResource(R.drawable.ic_check_circle)
                 holder.tvBadge.text = "SAFE"
                 holder.tvBadge.setBackgroundResource(R.drawable.bg_chip_green)
                 holder.tvDetail.text = "No issues found"
             }
             AppRiskAnalyzer.RiskLevel.SUSPICIOUS -> {
-                holder.tvIcon.text = "⚠️"
+                holder.ivIcon.setImageResource(R.drawable.ic_warning_circle)
                 holder.tvBadge.text = "WARN"
                 holder.tvBadge.setBackgroundResource(R.drawable.bg_streak_badge)
                 holder.tvDetail.text = item.reasons.firstOrNull() ?: "Suspicious indicators"
             }
             AppRiskAnalyzer.RiskLevel.DANGEROUS -> {
-                holder.tvIcon.text = "🚨"
+                holder.ivIcon.setImageResource(R.drawable.ic_error_circle)
                 holder.tvBadge.text = "DANGER"
                 holder.tvBadge.setBackgroundResource(R.drawable.bg_hygiene_red)
                 holder.tvDetail.text = item.reasons.firstOrNull() ?: "Dangerous app detected"

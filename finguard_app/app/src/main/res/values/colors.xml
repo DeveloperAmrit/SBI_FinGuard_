@@ -1,69 +1,113 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Pipeline layer badge colors -->
-    <color name="layer_capture">#BB86FC</color>
-    <color name="layer_l2">#03DAC6</color>
-    <color name="layer_l3">#82B1FF</color>
-    <color name="layer_l4">#FFD740</color>
-    <color name="layer_l5l6">#FF80AB</color>
-    <color name="layer_system">#90A4AE</color>
+    <!-- ══════════════════════════════════════════════════════════
+         SBI YONO-Inspired Modern Bright Theme — Design System
+         ══════════════════════════════════════════════════════════ -->
 
-    <!-- Log level colors -->
-    <color name="level_debug">#78909C</color>
-    <color name="level_info">#A5D6A7</color>
-    <color name="level_warn">#FFE082</color>
-    <color name="level_error">#EF9A9A</color>
+    <!-- ── Primary Palette (SBI Blue) ─────────────────────────── -->
+    <color name="primary_900">#1A237E</color>      <!-- Deepest SBI Blue -->
+    <color name="primary_700">#283593</color>
+    <color name="primary_500">#3949AB</color>
+    <color name="primary_300">#5C6BC0</color>
+    <color name="primary_100">#C5CAE9</color>
+    <color name="primary_50">#E8EAF6</color>
 
-    <!-- UI colors -->
-    <color name="bg_surface">#121212</color>
-    <color name="bg_card">#1E1E1E</color>
-    <color name="bg_header">#1A1A2E</color>
-    <color name="accent_primary">#BB86FC</color>
-    <color name="accent_secondary">#03DAC6</color>
-    <color name="text_primary">#FFFFFFFF</color>
-    <color name="text_secondary">#B3FFFFFF</color>
-    <color name="text_disabled">#61FFFFFF</color>
-    <color name="divider">#2A2A2A</color>
+    <!-- ── Accent / YONO Teal ─────────────────────────────────── -->
+    <color name="accent_teal_700">#00796B</color>
+    <color name="accent_teal_500">#00897B</color>
+    <color name="accent_teal_300">#4DB6AC</color>
+    <color name="accent_teal_50">#E0F2F1</color>
 
-    <!-- Classification outcome colors -->
-    <color name="outcome_fraud">#CF6679</color>
-    <color name="outcome_suspicious">#FFB74D</color>
-    <color name="outcome_safe">#81C784</color>
-    <color name="outcome_unknown">#90A4AE</color>
+    <!-- ── Gold / Amber Accent ────────────────────────────────── -->
+    <color name="accent_gold">#F9A825</color>
+    <color name="accent_amber">#FF8F00</color>
 
-    <!-- Chip filter colors -->
-    <color name="chip_selected_bg">#BB86FC</color>
-    <color name="chip_unselected_bg">#2A2A2A</color>
-    <color name="chip_text_selected">#000000</color>
-    <color name="chip_text_unselected">#B3FFFFFF</color>
+    <!-- ── Backgrounds ────────────────────────────────────────── -->
+    <color name="bg_page">#F5F7FA</color>
+    <color name="bg_white">#FFFFFF</color>
+    <color name="bg_card">#FFFFFF</color>
+    <color name="bg_input">#F0F2F5</color>
+    <color name="bg_surface">#F5F7FA</color>
+    <color name="bg_header">#FFFFFF</color>
+    <color name="bg_header_accent">#1A237E</color>
+    <color name="bg_nav">#FFFFFF</color>
 
-    <!-- ── Home Page Design System ─────────────────────────────────── -->
-    <!-- Deep space / SBI Navy palette -->
-    <color name="home_bg_primary">#060A1A</color>
-    <color name="home_bg_secondary">#0A0E27</color>
-    <color name="home_bg_card">#0D1B2A</color>
-    <color name="home_bg_card_alt">#111827</color>
+    <!-- ── Text Colors ────────────────────────────────────────── -->
+    <color name="text_primary">#1A1A2E</color>
+    <color name="text_secondary">#5A6178</color>
+    <color name="text_muted">#9CA3AF</color>
+    <color name="text_disabled">#C5CAD6</color>
+    <color name="text_on_primary">#FFFFFF</color>
+    <color name="text_on_dark">#FFFFFF</color>
 
-    <!-- Accent palette -->
-    <color name="home_accent_indigo">#3F51B5</color>
-    <color name="home_accent_purple">#7C4DFF</color>
-    <color name="home_accent_blue">#536DFE</color>
-    <color name="home_accent_cyan">#00BCD4</color>
-    <color name="home_accent_green">#4CAF50</color>
-    <color name="home_accent_amber">#FFB300</color>
-    <color name="home_accent_red">#EF5350</color>
+    <!-- ── Divider & Border ───────────────────────────────────── -->
+    <color name="divider">#E5E7EB</color>
+    <color name="border_light">#E0E3E9</color>
 
-    <!-- Text on dark backgrounds -->
+    <!-- ── Status Colors ──────────────────────────────────────── -->
+    <color name="status_safe">#2E7D32</color>
+    <color name="status_safe_light">#E8F5E9</color>
+    <color name="status_warn">#F57C00</color>
+    <color name="status_warn_light">#FFF3E0</color>
+    <color name="status_danger">#D32F2F</color>
+    <color name="status_danger_light">#FFEBEE</color>
+
+    <!-- ── Navigation ─────────────────────────────────────────── -->
+    <color name="nav_active">#1A237E</color>
+    <color name="nav_inactive">#9CA3AF</color>
+    <color name="nav_bg">#FFFFFF</color>
+    <color name="nav_border">#E5E7EB</color>
+
+    <!-- ── Pipeline Layer Badge Colors ─────────────────────────── -->
+    <color name="layer_capture">#7C4DFF</color>
+    <color name="layer_l2">#00897B</color>
+    <color name="layer_l3">#2979FF</color>
+    <color name="layer_l4">#FF8F00</color>
+    <color name="layer_l5l6">#E91E63</color>
+    <color name="layer_system">#78909C</color>
+
+    <!-- ── Log Level Colors ─────────────────────────────────── -->
+    <color name="level_debug">#90A4AE</color>
+    <color name="level_info">#43A047</color>
+    <color name="level_warn">#FF8F00</color>
+    <color name="level_error">#E53935</color>
+
+    <!-- ── Classification Outcome Colors ─────────────────────── -->
+    <color name="outcome_fraud">#D32F2F</color>
+    <color name="outcome_suspicious">#F57C00</color>
+    <color name="outcome_safe">#2E7D32</color>
+    <color name="outcome_unknown">#78909C</color>
+
+    <!-- ── Chip Filter Colors ─────────────────────────────────── -->
+    <color name="chip_selected_bg">#1A237E</color>
+    <color name="chip_unselected_bg">#F0F2F5</color>
+    <color name="chip_text_selected">#FFFFFF</color>
+    <color name="chip_text_unselected">#5A6178</color>
+
+    <!-- ── Chat Bubble Colors ──────────────────────────────── -->
+    <color name="chat_bot_bg">#F0F2F5</color>
+    <color name="chat_user_bg">#1A237E</color>
+    <color name="chat_bot_text">#1A1A2E</color>
+    <color name="chat_user_text">#FFFFFF</color>
+
+    <!-- ── Legacy compatibility aliases ──────────────────────── -->
+    <color name="accent_primary">#1A237E</color>
+    <color name="accent_secondary">#00897B</color>
     <color name="home_text_white">#FFFFFF</color>
-    <color name="home_text_faded">#94A3B8</color>
-    <color name="home_text_muted">#64748B</color>
-
-    <!-- Status colors -->
-    <color name="status_safe_green">#66BB6A</color>
-    <color name="status_warn_amber">#FFA726</color>
-    <color name="status_danger_red">#EF5350</color>
-
-    <!-- Bottom nav -->
-    <color name="nav_active">#7C4DFF</color>
-    <color name="nav_inactive">#64748B</color>
+    <color name="home_text_faded">#5A6178</color>
+    <color name="home_text_muted">#9CA3AF</color>
+    <color name="home_accent_purple">#3949AB</color>
+    <color name="home_accent_cyan">#00897B</color>
+    <color name="home_accent_green">#2E7D32</color>
+    <color name="home_accent_amber">#FF8F00</color>
+    <color name="home_accent_red">#D32F2F</color>
+    <color name="home_accent_indigo">#1A237E</color>
+    <color name="home_accent_blue">#2979FF</color>
+    <color name="status_safe_green">#2E7D32</color>
+    <color name="status_warn_amber">#F57C00</color>
+    <color name="status_danger_red">#D32F2F</color>
+    <color name="home_bg_primary">#F5F7FA</color>
+    <color name="home_bg_secondary">#FFFFFF</color>
+    <color name="home_bg_card">#FFFFFF</color>
+    <color name="home_bg_card_alt">#F0F2F5</color>
 </resources>

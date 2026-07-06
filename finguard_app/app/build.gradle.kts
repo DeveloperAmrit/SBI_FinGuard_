@@ -31,6 +31,9 @@ android {
 
         val geminiKey = localProperties.getProperty("GEMINI_API_KEY")?.removeSurrounding("\"") ?: ""
         buildConfigField("String", "GEMINI_API_KEY", "\"$geminiKey\"")
+        
+        val sarvamKey = localProperties.getProperty("SARVAM_API_KEY")?.removeSurrounding("\"") ?: ""
+        buildConfigField("String", "SARVAM_API_KEY", "\"$sarvamKey\"")
     }
 
     buildTypes {

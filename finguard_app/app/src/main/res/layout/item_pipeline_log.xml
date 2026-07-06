@@ -101,7 +101,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textSize="10.5sp"
-            android:textColor="#B0B8C8"
+            android:textColor="@color/text_secondary"
             android:fontFamily="monospace"
             android:lineSpacingMultiplier="1.4"
             tools:text="Rule fired: RULE_4_ENTITY_FORBIDDEN_INTENT | entity=SBI[BANK] | intents=SHARE_OTP('otp')" />
