@@ -18,6 +18,10 @@
             android:icon="@drawable/ic_pattern"
             android:title="POE Logs" />
         <item
+            android:id="@+id/nav_uhe_logs"
+            android:icon="@drawable/ic_terminal"
+            android:title="UHE Monitor" />
+        <item
             android:id="@+id/nav_settings"
             android:icon="@android:drawable/ic_menu_manage"
             android:title="Settings" />

@@ -23,6 +23,14 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
+    <!-- Show malicious-APK / risky-install warnings on Android 13+ -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Read installer source & label of newly installed apps (security scanner).
+         Justified for FinGuard's malware/fake-app detection use case. -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
+
     <!-- Required for internet access (Retrofit central server + Google Safe Browsing) -->
     <uses-permission android:name="android.permission.INTERNET" />
 
@@ -35,9 +43,19 @@
     <!-- Required for BootReceiver to restart the pipeline after device reboot -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- Package visibility (Android 11+): lets the Virtual Background Browser
+         resolve external browsers when opening a link normally. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
+
     <application
         android:allowBackup="true"
         android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
         android:theme="@style/Theme.FinGuardApp">
 
@@ -53,6 +71,21 @@
                 <action android:name="android.telecom.InCallService" />
             </intent-filter>
         </service>
+
+        <!-- ── Live APK download / install guard (foreground service) ──────── -->
+        <service
+            android:name=".service.AppGuardService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="malware_download_and_install_scanning" />
+        </service>
+
+        <!-- Handles the "Delete APK" notification action -->
+        <receiver
+            android:name=".receiver.ApkActionReceiver"
+            android:exported="false" />
 
         <!-- ── Layer 1: Notification Capture (WhatsApp / Instagram / Gmail) ──── -->
         <service
@@ -80,6 +113,12 @@
         <activity
             android:name=".ui.AseLogsActivity"
             android:label="ASE Monitor"
+            android:exported="false" />
+
+        <!-- ── UHE Health Monitor ─────────────────────────────────────────── -->
+        <activity
+            android:name=".ui.UheLogsActivity"
+            android:label="UHE Monitor"
             android:exported="false" />
 
         <!-- ── POE Activities ─────────────────────────────────────────────── -->
@@ -115,6 +154,36 @@
             android:label="Chatbot"
             android:theme="@style/Theme.FinGuardApp.NoActionBar"
             android:windowSoftInputMode="adjustResize"
+            android:exported="false" />
+
+        <!-- ── Virtual Background Browser: link interstitial ──────────────── -->
+        <!--
+             Pre-scans a tapped link (Layer-4 logic) BEFORE it opens, then routes:
+             trusted/safe → normal browser; malicious → warning + optional Safe Browser.
+             exported=true + the VIEW filter let a link tapped ANYWHERE on the device
+             be opened through FinGuard (user picks it, or sets it as default). It is
+             NOT autoVerify, so it only appears as a choice — never hijacks silently.
+        -->
+        <activity
+            android:name=".ui.browser.LinkGuardActivity"
+            android:label="FinGuard Link Check"
+            android:theme="@style/Theme.FinGuardApp.Translucent"
+            android:launchMode="singleTask"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+            </intent-filter>
+        </activity>
+
+        <!-- ── Virtual Background Browser: hardened sandbox WebView ────────── -->
+        <activity
+            android:name=".ui.browser.SafeBrowserActivity"
+            android:label="Safe Browser"
+            android:theme="@style/Theme.FinGuardApp.NoActionBar"
             android:exported="false" />
 
         <!-- ── Layer 1: SMS Receiver ─────────────────────────────────────────── -->

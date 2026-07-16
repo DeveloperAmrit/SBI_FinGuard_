@@ -9,6 +9,7 @@ import com.example.finguard.BuildConfig
 import com.example.finguard.util.ConnectivityHelper
 import com.example.finguard.util.PipelineLogger
 import com.example.finguard.util.PipelineScheduler
+import com.example.finguard.util.UrlSanitizer
 import com.google.android.gms.safetynet.SafetyNet
 import com.google.android.gms.safetynet.SafeBrowsingThreat
 import com.google.android.gms.common.api.ApiException
@@ -55,29 +56,36 @@ class UrlScannerWorker(
                 if (batch.isEmpty()) break
 
                 for (urlEntity in batch) {
-                    // ── Step 1+2: Local trusted domain check ──────────────────
-                    if (isTrustedDomain(urlEntity.domain) || isDomainInTop10k(urlEntity.domain, top10kSet)) {
+                    // Scan the FULL URL (path included), with PII stripped, so a
+                    // malicious path on a "trusted" shared-hosting domain is caught.
+                    val scanUrl = UrlSanitizer.sanitizeForScan(urlEntity.url)
+
+                    // ── Step 1+2: Trusted-domain fast path — BARE DOMAINS ONLY ──
+                    // e.g. https://sbi.co.in is whitelisted, but a link with any path
+                    // (https://x.appspot.com/s/malware.html) is always fully scanned.
+                    if (UrlSanitizer.isBareDomain(urlEntity.url) &&
+                        (isTrustedDomain(urlEntity.domain) || isDomainInTop10k(urlEntity.domain, top10kSet))) {
                         urlDao.updateUrl(urlEntity.copy(scanStatus = "WHITELISTED"))
                         processedMessageIds.add(urlEntity.messageId)
                         PipelineLogger.debug(applicationContext, PipelineLogger.L4,
-                            "✓ WHITELISTED (local list)", "domain=${urlEntity.domain}")
+                            "✓ WHITELISTED (trusted bare domain)", "domain=${urlEntity.domain}")
                         totalProcessed++
                         continue
                     }
 
-                    // ── Step 3: Local Safe Browsing cache ─────────────────────
-                    val cachedResult = checkSafeBrowsingCache(urlDao, urlEntity.url)
+                    // ── Step 3: Local Safe Browsing cache (keyed by PII-free URL) ──
+                    val cachedResult = checkSafeBrowsingCache(urlDao, scanUrl)
                     if (cachedResult != null) {
                         val status = if (cachedResult) "WHITELISTED" else "MALICIOUS"
                         urlDao.updateUrl(urlEntity.copy(scanStatus = status))
                         if (!cachedResult) {
                             shortCircuitParentToFraud(dao, urlEntity.messageId)
                             PipelineLogger.error(applicationContext, PipelineLogger.L4,
-                                "🚨 MALICIOUS URL (cache hit)", "url=${urlEntity.url}")
+                                "🚨 MALICIOUS URL (cache hit)", "url=$scanUrl")
                         } else {
                             processedMessageIds.add(urlEntity.messageId)
                             PipelineLogger.debug(applicationContext, PipelineLogger.L4,
-                                "✓ WHITELISTED (cache hit)", "url=${urlEntity.url}")
+                                "✓ WHITELISTED (cache hit)", "url=$scanUrl")
                         }
                         totalProcessed++
                         continue
@@ -88,17 +96,17 @@ class UrlScannerWorker(
                         urlDao.updateUrl(urlEntity.copy(scanStatus = "SCAN_SKIPPED_OFFLINE"))
                         processedMessageIds.add(urlEntity.messageId)
                         PipelineLogger.warn(applicationContext, PipelineLogger.L4,
-                            "📡 SCAN_SKIPPED_OFFLINE — pipeline advancing", "url=${urlEntity.url}")
+                            "📡 SCAN_SKIPPED_OFFLINE — pipeline advancing", "url=$scanUrl")
                         totalProcessed++
                         continue
                     }
 
                     PipelineLogger.debug(applicationContext, PipelineLogger.L4,
-                        "Querying Google Safe Browsing API...", "url=${urlEntity.url}")
-                    val isSafe = checkGoogleSafeBrowsingApi(applicationContext, urlEntity.url)
+                        "Querying Google Safe Browsing API...", "url=$scanUrl")
+                    val isSafe = checkGoogleSafeBrowsingApi(applicationContext, scanUrl)
                     urlDao.insertSafeBrowsingCache(
                         SafeBrowsingCacheEntity(
-                            url       = urlEntity.url,
+                            url       = scanUrl,
                             isSafe    = isSafe,
                             timestamp = System.currentTimeMillis()
                         )
@@ -108,12 +116,12 @@ class UrlScannerWorker(
                         urlDao.updateUrl(urlEntity.copy(scanStatus = "MALICIOUS"))
                         shortCircuitParentToFraud(dao, urlEntity.messageId)
                         PipelineLogger.error(applicationContext, PipelineLogger.L4,
-                            "🚨 MALICIOUS URL (Safe Browsing API)", "url=${urlEntity.url}")
+                            "🚨 MALICIOUS URL (Safe Browsing API)", "url=$scanUrl")
                     } else {
                         urlDao.updateUrl(urlEntity.copy(scanStatus = "WHITELISTED"))
                         processedMessageIds.add(urlEntity.messageId)
                         PipelineLogger.debug(applicationContext, PipelineLogger.L4,
-                            "✓ WHITELISTED (Safe Browsing API)", "url=${urlEntity.url}")
+                            "✓ WHITELISTED (Safe Browsing API)", "url=$scanUrl")
                     }
                     totalProcessed++
                 }

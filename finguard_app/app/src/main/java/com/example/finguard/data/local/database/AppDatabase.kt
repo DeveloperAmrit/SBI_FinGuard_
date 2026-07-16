@@ -7,12 +7,14 @@ import androidx.room.RoomDatabase
 import com.example.finguard.data.local.dao.CommunicationDao
 import com.example.finguard.data.local.dao.PatternDao
 import com.example.finguard.data.local.dao.PipelineLogDao
+import com.example.finguard.data.local.dao.UheLogDao
 import com.example.finguard.data.local.dao.UrlDao
 import com.example.finguard.data.local.entities.CommunicationEntity
 import com.example.finguard.data.local.entities.PatternEntity
 import com.example.finguard.data.local.entities.PipelineLogEntity
 import com.example.finguard.data.local.entities.SafeBrowsingCacheEntity
 import com.example.finguard.data.local.entities.SenderProfileEntity
+import com.example.finguard.data.local.entities.UheLogEntity
 import com.example.finguard.data.local.entities.UrlEntity
 
 @Database(
@@ -22,9 +24,10 @@ import com.example.finguard.data.local.entities.UrlEntity
         SafeBrowsingCacheEntity::class,
         PipelineLogEntity::class,
         PatternEntity::class,
-        SenderProfileEntity::class
+        SenderProfileEntity::class,
+        UheLogEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -33,6 +36,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun urlDao(): UrlDao
     abstract fun pipelineLogDao(): PipelineLogDao
     abstract fun patternDao(): PatternDao
+    abstract fun uheLogDao(): UheLogDao
 
     companion object {
         @Volatile

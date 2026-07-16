@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Allows cleartext (HTTP) traffic ONLY to the local development backend so the
+    chatbot can reach the Central Server on http://10.0.2.2:8080 during testing.
+    All other traffic remains HTTPS-only (cleartext denied by default on API 28+).
+    Production uses an HTTPS base URL, so nothing here needs to change to ship.
+-->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">10.0.2.2</domain>
+        <domain includeSubdomains="true">localhost</domain>
+        <domain includeSubdomains="true">127.0.0.1</domain>
+    </domain-config>
+</network-security-config>

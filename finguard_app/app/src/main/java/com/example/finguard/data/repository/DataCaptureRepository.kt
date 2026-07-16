@@ -4,8 +4,13 @@ import android.content.Context
 import android.util.Log
 import com.example.finguard.data.local.dao.CommunicationDao
 import com.example.finguard.data.local.entities.CommunicationEntity
+import com.example.finguard.engine.uhe.UheEngine
 import com.example.finguard.util.PipelineLogger
 import com.example.finguard.util.PipelineScheduler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import java.util.UUID
 
 /**
@@ -29,6 +34,13 @@ class DataCaptureRepository(
     private val dao: CommunicationDao,
     private val appContext: Context
 ) {
+
+    /**
+     * Off-pipeline scope for the UHE (User Health Engine) tap. UHE runs
+     * independently of the ASE fraud pipeline and must never block or delay it,
+     * so it is dispatched fire-and-forget on a background scope.
+     */
+    private val uheScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
 
     /**
      * Saves a captured communication to the local database and immediately
@@ -83,5 +95,18 @@ class DataCaptureRepository(
 
         // Trigger pipeline — KEEP policy prevents duplicate workers
         PipelineScheduler.enqueueLayer2(appContext)
+
+        // ── UHE tap (Layer 1 input) ─────────────────────────────────────────
+        // Feed SMS + social-media text into the User Health Engine to update the
+        // on-device vulnerability context. Calls (voice) and email are excluded.
+        // Runs off the ASE critical path; failures are swallowed so protection
+        // is never affected. Only the structured VulnerabilityContext is kept —
+        // the raw content is analysed transiently and never persisted by UHE.
+        if (type == "SMS" || type == "SOCIAL_MEDIA") {
+            uheScope.launch {
+                runCatching { UheEngine.getVulnerabilityContext(appContext, content) }
+                    .onFailure { Log.w("UHE", "capture-tap analysis failed: ${it.message}") }
+            }
+        }
     }
 }

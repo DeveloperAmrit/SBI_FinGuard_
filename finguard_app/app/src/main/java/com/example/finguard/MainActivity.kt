@@ -28,6 +28,7 @@ import androidx.lifecycle.lifecycleScope
 import com.example.finguard.data.local.database.AppDatabase
 import com.example.finguard.ui.AseLogsActivity
 import com.example.finguard.ui.PoePatternListActivity
+import com.example.finguard.ui.UheLogsActivity
 import com.example.finguard.ui.ScanActivity
 import com.example.finguard.util.PipelineLogger
 import com.google.android.material.button.MaterialButton
@@ -114,6 +115,9 @@ class MainActivity : BaseActivity() {
         setupClickListeners()
         loadDashboardData()
         requestRuntimePermissions()
+
+        // Start the live APK download / install guard (foreground service).
+        com.example.finguard.service.AppGuardService.start(applicationContext)
     }
 
     override fun onResume() {
@@ -184,6 +188,10 @@ class MainActivity : BaseActivity() {
             startActivity(Intent(this, PoePatternListActivity::class.java))
         }
 
+        findViewById<MaterialButton>(R.id.btnUheMonitor)?.setOnClickListener {
+            startActivity(Intent(this, UheLogsActivity::class.java))
+        }
+
         // Quick actions
         findViewById<View>(R.id.actionScan).setOnClickListener {
             startActivity(Intent(this, ScanActivity::class.java))
@@ -215,6 +223,7 @@ class MainActivity : BaseActivity() {
                 R.id.nav_profile -> Toast.makeText(this, "Profile clicked", Toast.LENGTH_SHORT).show()
                 R.id.nav_ase_logs -> startActivity(Intent(this, AseLogsActivity::class.java))
                 R.id.nav_poe_logs -> startActivity(Intent(this, PoePatternListActivity::class.java))
+                R.id.nav_uhe_logs -> startActivity(Intent(this, UheLogsActivity::class.java))
                 R.id.nav_settings -> Toast.makeText(this, "Settings clicked", Toast.LENGTH_SHORT).show()
             }
             drawerLayout.closeDrawer(GravityCompat.START)
@@ -374,7 +383,34 @@ class MainActivity : BaseActivity() {
             )
         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !isDefaultDialer()) {
             requestRole()
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !android.os.Environment.isExternalStorageManager()) {
+            // All-files access lets FinGuard watch the Downloads folder and scan
+            // APK files the instant a browser downloads them. Without it, only the
+            // install-time scan runs.
+            requestAllFilesAccess()
         }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.R)
+    private fun requestAllFilesAccess() {
+        AlertDialog.Builder(this)
+            .setTitle("Allow download scanning")
+            .setMessage(
+                "To scan APK files the moment they are downloaded from a browser, " +
+                    "FinGuard needs 'All files access'. Please enable it on the next screen."
+            )
+            .setPositiveButton("Go to Settings") { _, _ ->
+                try {
+                    startActivity(
+                        Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                            android.net.Uri.parse("package:$packageName"))
+                    )
+                } catch (e: Exception) {
+                    startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+                }
+            }
+            .setNegativeButton("Later", null)
+            .show()
     }
 
     private fun isNotificationServiceEnabled(): Boolean {

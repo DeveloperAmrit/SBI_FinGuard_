@@ -5,24 +5,30 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
+import java.io.File
 import java.security.MessageDigest
 
 /**
- * AppRiskAnalyzer — Inspects installed applications for security risks.
+ * AppRiskAnalyzer — inspects apps for security risks.
  *
- * Performs the following checks per app:
- *   1. Sideload detection    — was the app installed from outside the Play Store?
- *   2. Fake banking app      — does the package name match a known bank but signing cert differs?
- *   3. Dangerous permissions — does the app request a risky combination of permissions?
- *   4. Accessibility/Admin   — does it bind accessibility or device-admin services?
- *   5. Known malicious names — is the package on a hardcoded blocklist?
+ * Two entry surfaces:
+ *  - Installed apps (by package name): [scanAllApps], [scanSingleApp].
+ *  - **Downloaded APK files (not yet installed): [analyzeApk]** — used by the
+ *    live-download watcher ([com.example.finguard.service.AppGuardService]) to
+ *    scan an .apk the moment a browser drops it in Downloads, BEFORE install.
+ *
+ * Per app/APK it checks:
+ *   1. Sideload / install source     — from outside a trusted store?
+ *   2. Fake banking app              — official bank package but sideloaded.
+ *   3. Name/logo impersonation       — label mimics a bank (SBI/YONO/…) but the
+ *                                       package isn't the official one.
+ *   4. Known malicious package names — hardcoded blocklist fragments.
+ *   5. Dangerous permission combos   — SMS + overlay + accessibility + install…
  */
 object AppRiskAnalyzer {
 
-    // ── Risk level enum ────────────────────────────────────────────────
     enum class RiskLevel { SAFE, SUSPICIOUS, DANGEROUS }
 
-    // ── Data class for scan results ────────────────────────────────────
     data class AppScanResult(
         val packageName: String,
         val appName: String,
@@ -31,10 +37,11 @@ object AppRiskAnalyzer {
         val installSource: String,
         val permissions: List<String>,
         val isSideloaded: Boolean,
-        val isFakeBankingApp: Boolean
+        val isFakeBankingApp: Boolean,
+        /** Set only for [analyzeApk] results — the scanned .apk path. */
+        val apkPath: String? = null
     )
 
-    // ── Known official banking app package names ───────────────────────
     private val officialBankingApps = mapOf(
         "com.sbi.lotusintouch" to "SBI YONO",
         "com.sbi.SBIFreedomPlus" to "SBI Freedom",
@@ -48,7 +55,26 @@ object AppRiskAnalyzer {
         "com.google.android.apps.nbu.paisa.user" to "Google Pay"
     )
 
-    // ── Known malicious package name fragments ────────────────────────
+    /**
+     * Brand keyword → token expected in a legitimate package name. If an app's
+     * LABEL contains the keyword but its package doesn't contain the token (and
+     * isn't an official package), it's impersonating that brand.
+     */
+    private val bankBrandTokens = mapOf(
+        "yono" to "sbi",
+        "sbi" to "sbi",
+        "state bank" to "sbi",
+        "paytm" to "paytm",
+        "phonepe" to "phonepe",
+        "google pay" to "paisa",
+        "gpay" to "paisa",
+        "icici" to "icici",
+        "hdfc" to "hdfc",
+        "axis bank" to "axis",
+        "kotak" to "kbank",
+        "bank of baroda" to "bob"
+    )
+
     private val maliciousPackageFragments = listOf(
         "fakeyono", "sbiyono.free", "yono.mod", "sbi.hack",
         "freepaytm", "paytm.mod", "phonepe.hack", "upi.free",
@@ -56,7 +82,6 @@ object AppRiskAnalyzer {
         "remote.screen", "spy.tracker", "keylogger"
     )
 
-    // ── Dangerous permission combos ───────────────────────────────────
     private val dangerousPermissions = setOf(
         "android.permission.SEND_SMS",
         "android.permission.READ_SMS",
@@ -70,7 +95,6 @@ object AppRiskAnalyzer {
         "android.permission.BIND_DEVICE_ADMIN"
     )
 
-    // ── Known Play Store installer package names ──────────────────────
     private val trustedInstallers = setOf(
         "com.android.vending",       // Google Play Store
         "com.google.android.packageinstaller",
@@ -84,92 +108,152 @@ object AppRiskAnalyzer {
     //  PUBLIC API
     // ══════════════════════════════════════════════════════════════════
 
-    /**
-     * Scans ALL user-installed apps on the device. System apps are excluded
-     * unless they match a banking package name.
-     */
+    /** Scans all user-installed apps (plus any system app matching a bank package). */
     fun scanAllApps(context: Context): List<AppScanResult> {
         val pm = context.packageManager
-        val installedApps = pm.getInstalledApplications(PackageManager.GET_META_DATA)
-
-        return installedApps
+        return pm.getInstalledApplications(PackageManager.GET_META_DATA)
             .filter { app ->
-                // Include user apps + any system app that matches a banking package
                 (app.flags and ApplicationInfo.FLAG_SYSTEM) == 0 ||
                     officialBankingApps.containsKey(app.packageName)
             }
-            .mapNotNull { app ->
-                try {
-                    analyzeApp(context, pm, app)
-                } catch (_: Exception) {
-                    null
-                }
-            }
-            .sortedByDescending { it.riskLevel.ordinal } // Dangerous first
+            .mapNotNull { app -> try { analyzeInstalled(context, pm, app) } catch (_: Exception) { null } }
+            .sortedByDescending { it.riskLevel.ordinal }
     }
 
-    /**
-     * Deep-scans a single app by its package name.
-     */
+    /** Deep-scans a single installed app by package name. */
     fun scanSingleApp(context: Context, packageName: String): AppScanResult? {
         val pm = context.packageManager
         return try {
-            val appInfo = pm.getApplicationInfo(packageName, PackageManager.GET_META_DATA)
-            analyzeApp(context, pm, appInfo)
-        } catch (_: PackageManager.NameNotFoundException) {
-            null
-        }
+            analyzeInstalled(context, pm, pm.getApplicationInfo(packageName, PackageManager.GET_META_DATA))
+        } catch (_: PackageManager.NameNotFoundException) { null }
     }
+
+    /**
+     * Scans a downloaded **.apk file** before it is installed.
+     *
+     * @param apkPath absolute path to the .apk on disk
+     * @return the scan result, or null if the file isn't a readable/valid APK.
+     */
+    fun analyzeApk(context: Context, apkPath: String): AppScanResult? {
+        val pm = context.packageManager
+        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
+            PackageManager.GET_PERMISSIONS or PackageManager.GET_SIGNING_CERTIFICATES
+        else
+            @Suppress("DEPRECATION") (PackageManager.GET_PERMISSIONS or PackageManager.GET_SIGNATURES)
+
+        val pkgInfo = try {
+            pm.getPackageArchiveInfo(apkPath, flags)
+        } catch (_: Exception) { null } ?: return null
+
+        // Point the ApplicationInfo at the file so the label/icon can be read from it.
+        val appInfo = pkgInfo.applicationInfo?.apply {
+            sourceDir = apkPath
+            publicSourceDir = apkPath
+        }
+        val appName = try {
+            appInfo?.let { pm.getApplicationLabel(it).toString() } ?: pkgInfo.packageName
+        } catch (_: Exception) { pkgInfo.packageName }
+
+        // A file in Downloads has no installer → treat as sideloaded.
+        val result = evaluate(
+            packageName = pkgInfo.packageName,
+            appName = appName,
+            packageInfo = pkgInfo,
+            installer = null,
+            isSystemApp = false,
+            leadReason = "📦 Downloaded APK — scanned before install"
+        )
+        return result.copy(apkPath = apkPath)
+    }
+
+    /** True if [packageName] was installed from a trusted store (Play Store, etc.). */
+    fun isFromTrustedInstaller(context: Context, packageName: String): Boolean {
+        val installer = getInstallerPackage(context, packageName)
+        return installer != null && installer in trustedInstallers
+    }
+
+    /** SHA-256 of an APK file (for reporting / dedup). Null on error. */
+    fun sha256OfFile(apkPath: String): String? = try {
+        val md = MessageDigest.getInstance("SHA-256")
+        File(apkPath).inputStream().use { input ->
+            val buf = ByteArray(8192)
+            var n = input.read(buf)
+            while (n >= 0) { md.update(buf, 0, n); n = input.read(buf) }
+        }
+        md.digest().joinToString("") { "%02x".format(it) }
+    } catch (_: Exception) { null }
 
     // ══════════════════════════════════════════════════════════════════
     //  PRIVATE ANALYSIS
     // ══════════════════════════════════════════════════════════════════
 
-    private fun analyzeApp(
+    private fun analyzeInstalled(
         context: Context,
         pm: PackageManager,
         appInfo: ApplicationInfo
     ): AppScanResult {
         val packageName = appInfo.packageName
         val appName = pm.getApplicationLabel(appInfo).toString()
-        val reasons = mutableListOf<String>()
-
-        // Get PackageInfo with permissions & signing info
         val packageInfo: PackageInfo = try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                pm.getPackageInfo(
-                    packageName,
-                    PackageManager.GET_PERMISSIONS or PackageManager.GET_SIGNING_CERTIFICATES
-                )
+                pm.getPackageInfo(packageName,
+                    PackageManager.GET_PERMISSIONS or PackageManager.GET_SIGNING_CERTIFICATES)
             } else {
                 @Suppress("DEPRECATION")
-                pm.getPackageInfo(
-                    packageName,
-                    PackageManager.GET_PERMISSIONS or PackageManager.GET_SIGNATURES
-                )
+                pm.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS or PackageManager.GET_SIGNATURES)
             }
-        } catch (_: Exception) {
-            pm.getPackageInfo(packageName, 0)
-        }
+        } catch (_: Exception) { pm.getPackageInfo(packageName, 0) }
 
-        // ── 1. Install source check ──────────────────────────────────
         val installer = getInstallerPackage(context, packageName)
+        val isSystemApp = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+        return evaluate(packageName, appName, packageInfo, installer, isSystemApp, null)
+    }
+
+    /**
+     * Shared risk evaluation used by both installed-app and APK-file paths.
+     */
+    private fun evaluate(
+        packageName: String,
+        appName: String,
+        packageInfo: PackageInfo,
+        installer: String?,
+        isSystemApp: Boolean,
+        leadReason: String?
+    ): AppScanResult {
+        val reasons = mutableListOf<String>()
+        leadReason?.let { reasons.add(it) }
+
+        // 1. Install source
         val isSideloaded = installer == null || installer !in trustedInstallers
-        if (isSideloaded && (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) == 0) {
-            reasons.add("⚠️ Sideloaded (not from Play Store)")
+        if (isSideloaded && !isSystemApp) {
+            reasons.add("⚠️ Not from a trusted app store (sideloaded)")
         }
 
-        // ── 2. Fake banking app detection ────────────────────────────
+        // 2. Fake banking app (official package, sideloaded)
         var isFakeBankingApp = false
-        if (officialBankingApps.containsKey(packageName)) {
-            if (isSideloaded) {
-                reasons.add("🚨 Banking app not installed from Play Store — possible fake!")
-                isFakeBankingApp = true
+        if (officialBankingApps.containsKey(packageName) && isSideloaded) {
+            reasons.add("🚨 Banking app not from Play Store — possible fake!")
+            isFakeBankingApp = true
+        }
+
+        // 3. Name/logo impersonation — label claims a bank but package doesn't match
+        val lowerName = appName.lowercase()
+        val lowerPkg = packageName.lowercase()
+        if (!officialBankingApps.containsKey(packageName)) {
+            for ((brand, token) in bankBrandTokens) {
+                if (lowerName.contains(brand)) {
+                    if (!lowerPkg.contains(token)) {
+                        reasons.add("🚨 Name imitates \"$brand\" but package is unrelated — likely fake app")
+                        isFakeBankingApp = true
+                    } else {
+                        reasons.add("⚠️ Claims to be \"$brand\" but is not a recognized official app")
+                    }
+                    break
+                }
             }
         }
 
-        // ── 3. Known malicious package name fragments ────────────────
-        val lowerPkg = packageName.lowercase()
+        // 4. Known malicious package fragments
         for (fragment in maliciousPackageFragments) {
             if (lowerPkg.contains(fragment)) {
                 reasons.add("🚨 Package name contains known malicious fragment: $fragment")
@@ -177,30 +261,29 @@ object AppRiskAnalyzer {
             }
         }
 
-        // ── 4. Dangerous permissions audit ───────────────────────────
+        // 5. Dangerous permissions audit
         val requestedPerms = packageInfo.requestedPermissions?.toList() ?: emptyList()
         val dangerousFound = requestedPerms.filter { it in dangerousPermissions }
         if (dangerousFound.size >= 3) {
             reasons.add("⚠️ Requests ${dangerousFound.size} dangerous permissions")
         }
-
-        // Check for specific high-risk combos
         if (requestedPerms.contains("android.permission.BIND_ACCESSIBILITY_SERVICE")) {
-            reasons.add("🚨 Requests Accessibility Service binding")
+            reasons.add("🚨 Requests Accessibility Service (can read your screen & type for you)")
         }
         if (requestedPerms.contains("android.permission.SYSTEM_ALERT_WINDOW") &&
-            requestedPerms.contains("android.permission.READ_SMS")
+            requestedPerms.any { it == "android.permission.READ_SMS" || it == "android.permission.RECEIVE_SMS" }
         ) {
-            reasons.add("🚨 Overlay + SMS read — potential phishing/OTP theft")
+            reasons.add("🚨 Overlay + SMS read — classic OTP-theft combination")
+        }
+        if (requestedPerms.contains("android.permission.REQUEST_INSTALL_PACKAGES")) {
+            reasons.add("⚠️ Can install other apps")
         }
 
-        // ── 5. Determine risk level ──────────────────────────────────
-        val hasRedFlags = reasons.any { it.startsWith("🚨") }
-        val hasAmberFlags = reasons.any { it.startsWith("⚠️") }
-
+        val hasRed = reasons.any { it.startsWith("🚨") }
+        val hasAmber = reasons.any { it.startsWith("⚠️") }
         val riskLevel = when {
-            isFakeBankingApp || hasRedFlags -> RiskLevel.DANGEROUS
-            hasAmberFlags -> RiskLevel.SUSPICIOUS
+            isFakeBankingApp || hasRed -> RiskLevel.DANGEROUS
+            hasAmber -> RiskLevel.SUSPICIOUS
             else -> RiskLevel.SAFE
         }
 
@@ -216,41 +299,29 @@ object AppRiskAnalyzer {
         )
     }
 
-    private fun getInstallerPackage(context: Context, packageName: String): String? {
-        return try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                context.packageManager.getInstallSourceInfo(packageName).installingPackageName
-            } else {
-                @Suppress("DEPRECATION")
-                context.packageManager.getInstallerPackageName(packageName)
-            }
-        } catch (_: Exception) {
-            null
+    private fun getInstallerPackage(context: Context, packageName: String): String? = try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            context.packageManager.getInstallSourceInfo(packageName).installingPackageName
+        } else {
+            @Suppress("DEPRECATION")
+            context.packageManager.getInstallerPackageName(packageName)
         }
-    }
+    } catch (_: Exception) { null }
 
-    /**
-     * Returns SHA-256 fingerprint of the first signing certificate.
-     */
+    /** SHA-256 fingerprint of the first signing certificate of an installed app. */
     fun getSigningCertFingerprint(pm: PackageManager, packageName: String): String? {
         return try {
             val certBytes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                val signingInfo = pm.getPackageInfo(
-                    packageName, PackageManager.GET_SIGNING_CERTIFICATES
-                ).signingInfo
-                signingInfo?.apkContentsSigners?.firstOrNull()?.toByteArray()
+                pm.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+                    .signingInfo?.apkContentsSigners?.firstOrNull()?.toByteArray()
             } else {
                 @Suppress("DEPRECATION")
                 pm.getPackageInfo(packageName, PackageManager.GET_SIGNATURES)
                     .signatures?.firstOrNull()?.toByteArray()
             }
-
             certBytes?.let {
-                val digest = MessageDigest.getInstance("SHA-256").digest(it)
-                digest.joinToString(":") { b -> "%02X".format(b) }
+                MessageDigest.getInstance("SHA-256").digest(it).joinToString(":") { b -> "%02X".format(b) }
             }
-        } catch (_: Exception) {
-            null
-        }
+        } catch (_: Exception) { null }
     }
 }

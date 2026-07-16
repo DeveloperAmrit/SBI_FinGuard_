@@ -26,4 +26,16 @@
         <item name="android:navigationBarColor">@color/bg_white</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
+
+    <!-- Translucent interstitial for the Virtual Background Browser link check.
+         The activity's own layout draws a dim scrim; the window itself is transparent. -->
+    <style name="Theme.FinGuardApp.Translucent" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="colorPrimary">@color/primary_900</item>
+        <item name="colorSecondary">@color/accent_teal_500</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
 </resources>

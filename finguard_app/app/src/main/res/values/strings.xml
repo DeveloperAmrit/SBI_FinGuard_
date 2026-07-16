@@ -8,6 +8,13 @@
     <string name="btn_inject_fraud">Inject Fraud SMS</string>
     <string name="btn_open_logs">View ASE Logs</string>
     <string name="no_logs">No pipeline activity yet.\nSend an SMS or tap \'Inject Test SMS\' to start.</string>
+
+    <!-- ── UHE (User Health Engine) Monitor ──────────────────────────────── -->
+    <string name="uhe_logs_title">UHE Health Monitor</string>
+    <string name="uhe_logs_subtitle">Live on-device vulnerability analysis</string>
+    <string name="btn_inject_distress">Inject Distress</string>
+    <string name="btn_inject_normal">Inject Normal</string>
+    <string name="no_uhe_logs">No UHE activity yet.\nTap \'Inject Distress\' or \'Inject Normal\' to run the pipeline.</string>
     <string name="log_count">%d events</string>
     <string name="filter_all">ALL</string>
     <string name="filter_capture">CAPTURE</string>

@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import com.example.finguard.service.AppGuardService
 import com.example.finguard.util.PipelineScheduler
 
 /**
@@ -35,6 +36,8 @@ class BootReceiver : BroadcastReceiver() {
             "android.intent.action.LOCKED_BOOT_COMPLETED" -> {
                 Log.i("BootReceiver", "Device boot detected (${intent.action}). Re-triggering ASE pipeline.")
                 PipelineScheduler.enqueueLayer2(context)
+                // Restart the live APK download / install guard.
+                try { AppGuardService.start(context) } catch (_: Exception) { }
             }
         }
     }
