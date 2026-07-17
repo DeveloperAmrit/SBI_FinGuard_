@@ -17,9 +17,11 @@ object ApiClient {
      * replace it with your machine's LAN IP. Set [PROD_BASE_URL] before shipping.
      */
     private const val PROD_BASE_URL = "https://api.finguard-central.example.com/api/"
-    private const val DEV_BASE_URL = "http://10.0.2.2:8080/api/"
 
-    private val BASE_URL = if (BuildConfig.DEBUG) DEV_BASE_URL else PROD_BASE_URL
+    // Debug base URL is configurable via local.properties (CENTRAL_BASE_URL) so a
+    // physical demo phone can point at the laptop's LAN IP instead of the emulator
+    // host alias 10.0.2.2. Defaults to the emulator alias.
+    private val BASE_URL = if (BuildConfig.DEBUG) BuildConfig.CENTRAL_BASE_URL else PROD_BASE_URL
 
     private val logging = HttpLoggingInterceptor().apply {
         level = HttpLoggingInterceptor.Level.BODY

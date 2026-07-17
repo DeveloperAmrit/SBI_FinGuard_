@@ -34,6 +34,24 @@ android {
         
         val sarvamKey = localProperties.getProperty("SARVAM_API_KEY")?.removeSurrounding("\"") ?: ""
         buildConfigField("String", "SARVAM_API_KEY", "\"$sarvamKey\"")
+
+        // ── FinGuard Bank service (DAL server-side service lock) ──────────────
+        // BANK_BASE_URL: emulator host alias by default (bank dev server = :4000).
+        val bankBaseUrl = localProperties.getProperty("BANK_BASE_URL")?.removeSurrounding("\"")
+            ?: "http://10.0.2.2:4000/"
+        buildConfigField("String", "BANK_BASE_URL", "\"$bankBaseUrl\"")
+
+        // DAL_SERVICE_KEY: shared secret sent as X-Service-Key to lock/unlock.
+        val dalServiceKey = localProperties.getProperty("DAL_SERVICE_KEY")?.removeSurrounding("\"") ?: ""
+        buildConfigField("String", "DAL_SERVICE_KEY", "\"$dalServiceKey\"")
+
+        // ── Central Server base URL (debug) ──────────────────────────────────
+        // Emulator uses the host alias 10.0.2.2. On a PHYSICAL phone set this to
+        // your laptop's LAN IP in local.properties, e.g.
+        //   CENTRAL_BASE_URL="http://192.168.1.5:8080/api/"
+        val centralBaseUrl = localProperties.getProperty("CENTRAL_BASE_URL")?.removeSurrounding("\"")
+            ?: "http://10.0.2.2:8080/api/"
+        buildConfigField("String", "CENTRAL_BASE_URL", "\"$centralBaseUrl\"")
     }
 
     buildTypes {

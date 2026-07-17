@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    DAL accessibility service config.
+    - Observes window-state changes across ALL apps (no packageNames filter) so it
+      can detect when a UPI/banking app comes to the foreground during a lock.
+    - Requests key-event filtering so the emergency volume-key gesture can be
+      detected in the background.
+    The service adds a TYPE_ACCESSIBILITY_OVERLAY to block the app; it never reads
+    or exfiltrates screen content.
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowsChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagRequestFilterKeyEvents|flagRetrieveInteractiveWindows"
+    android:canRequestFilterKeyEvents="true"
+    android:canRetrieveWindowContent="true"
+    android:description="@string/dal_accessibility_desc"
+    android:notificationTimeout="100" />

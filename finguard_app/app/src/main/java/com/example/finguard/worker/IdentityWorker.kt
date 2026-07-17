@@ -33,7 +33,13 @@ class IdentityWorker(
                     // ── Step 1: Local contact lookup ──────────────────────────
                     val isSavedContact = checkIfContactExists(message.senderId)
 
-                    if (isSavedContact) {
+                    // When the user is emotionally elevated (UHE), we do NOT auto-trust
+                    // even a saved contact — scammers spoof familiar numbers and a
+                    // vulnerable user deserves the full scan. "Contact calls are also
+                    // scanned" (Attack-2 high-alert behaviour).
+                    val elevated = com.example.finguard.engine.uhe.UheContextHolder.isElevated
+
+                    if (isSavedContact && !elevated) {
                         dao.updateCommunication(
                             message.copy(isContact = true, processingStatus = "URL_SCANNED")
                         )
@@ -42,6 +48,11 @@ class IdentityWorker(
                             "sender=${message.senderId} | type=${message.type}")
                         totalProcessed++
                         continue
+                    }
+                    if (isSavedContact) {
+                        PipelineLogger.warn(applicationContext, PipelineLogger.L3,
+                            "🔎 Elevated protection — scanning a saved contact anyway (UHE high alert)",
+                            "sender=${message.senderId} | type=${message.type}")
                     }
 
                     // ── Step 2: Central API check (online + suspicious only) ──
@@ -72,6 +83,10 @@ class IdentityWorker(
                                 PipelineLogger.error(applicationContext, PipelineLogger.L3,
                                     "🚨 FRAUD confirmed by Central Server — pipeline halted",
                                     "sender=${message.senderId} | centralId=${body.centralSuspiciousId} | score=${body.riskScore}")
+                                com.example.finguard.util.FraudNotifier.notify(
+                                    applicationContext, message.type, message.senderId, "FRAUD",
+                                    body.reason ?: "Sender is on the community fraud list"
+                                )
                                 totalProcessed++
                                 continue
                             } else {

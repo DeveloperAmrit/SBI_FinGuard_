@@ -290,7 +290,7 @@
             android:layout_weight="1"
             android:text="@string/btn_inject_fraud"
             android:textSize="11sp"
-            app:backgroundTint="@color/outcome_fraud"
+            app:backgroundTint="?attr/colorFraud"
             app:cornerRadius="8dp" />
     </LinearLayout>
 

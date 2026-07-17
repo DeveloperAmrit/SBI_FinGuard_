@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ══════════════════════════════════════════════════════════
+         Semantic colour ROLES, resolved from the active theme so the
+         whole app recolours when a colour-blind overlay is applied.
+         Use ?attr/colorSafe etc. in layouts & drawables instead of a
+         fixed @color for anything that encodes safe / suspicious /
+         fraud / info meaning.
+         ══════════════════════════════════════════════════════════ -->
+    <attr name="colorSafe" format="color" />
+    <attr name="colorSuspicious" format="color" />
+    <attr name="colorFraud" format="color" />
+    <attr name="colorInfo" format="color" />
+
+    <!-- Per-mode brand accent for the large gradient surfaces (hero card, chips,
+         badges, primary buttons, quick-action icons). Lets a colour-blind mode
+         repaint the whole app, not just the small status accents. -->
+    <attr name="colorBrand" format="color" />
+    <attr name="colorBrandLight" format="color" />
+</resources>

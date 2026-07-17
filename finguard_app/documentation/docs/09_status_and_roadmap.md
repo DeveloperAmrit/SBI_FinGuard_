@@ -8,7 +8,8 @@ with the actual code.
 
 | Capability (pitch) | Code today | Where |
 |--------------------|-----------|-------|
-| **ASE** — SMS/call/notification capture + 6-layer analysis | ✅ Built & chained | `receiver/`, `service/`, `worker/`, `engine/`, `engine/policy/`, `engine/ai/` |
+| **ASE** — SMS/call/notification capture + 6-layer analysis | ✅ Built & chained. Now also **warns the user**: `util/FraudNotifier` fires a calm-aware notification on FRAUD/SUSPICIOUS from L3/L4/L5-6, and `engine/InCallGuard` posts a **real-time in-call warning** during a live call (not just after). | `receiver/`, `service/`, `worker/`, `engine/`, `util/FraudNotifier`, `engine/InCallGuard` |
+| **Demo Control** — presenter injector for the two PPT attacks | ✅ Built. `ui/demo/DemoControlActivity` (drawer) injects each attack step into the pipeline for a reproducible live demo; see `documentation/docs/presentation_runbook.md`. | `ui/demo/DemoControlActivity` |
 | **Virtual Background Browser** (pre-scan link on tap, sandboxed WebView) | ✅ Built as a **separate pipeline** — `LinkGuardActivity` pre-scans (Layer-4 logic) then routes; malicious links can open in the hardened `SafeBrowserActivity` | `engine/browser/`, `ui/browser/` |
 | ASE live-download / installing-APK scanning | ✅ Built — `AppGuardService` (foreground) watches Downloads for new `.apk` (scan before install) + `PACKAGE_ADDED` for sideloaded installs (Play Store skipped) | `service/AppGuardService`, `engine/scan/AppRiskAnalyzer.analyzeApk` |
 | ASE fake-app logo/name matching vs SBI products | ◑ Partial (name/installer/signature heuristics in `AppRiskAnalyzer`) | `engine/scan/AppRiskAnalyzer.kt` |
@@ -17,15 +18,17 @@ with the actual code.
 | **Policy engine** (entity/intent/rules) | ✅ Built + unit-tested | `engine/policy/` |
 | **On-device AI** (Gemini Nano → MobileBERT → heuristic) | ✅ Built | `engine/ai/` |
 | **Chatbot** (text + voice, multilingual STT) | ✅ Voice (Sarvam) + **NLU/response/action layer** (Gemini): translate→understand→slot-fill→confirm→act, replies in user's language | `ui/chat/`, `engine/assistant/` |
-| Chatbot actions: file complaint / emergency lock | ◑ Wired end-to-end but **placeholders** — `ComplaintService` returns a mock ref; `DalController` logs only | `data/remote/ComplaintService.kt`, `engine/dal/DalController.kt` |
-| **Learn** (stories/quizzes) | ◑ Screen + repo exist; content likely stubbed | `ui/learn/`, `data/repository/learn/` |
-| **NAE** — Cyber Hygiene Score + gamification | ✗ Not built (no points ledger) | — |
-| **DAL** — Dynamic App Locker (freeze apps on threat) | ✗ Not built | — (Guard tab is the placeholder) |
-| **UHE** — User Health Engine (distress detection, Guardian approvals) | ◑ **Distress detection built** — fully on-device, **100% rule/regex** pipeline (critical life-event detector forces HIGH → entity + keyword intent/emotion → policy scoring) producing a `VulnerabilityContext`; live UHE monitor page; tapped from ASE SMS/social capture. Guardian approvals ✗ not built | `engine/uhe/**`, `ui/UheLogsActivity` |
+| Chatbot actions: file complaint / report scammer / emergency lock | ✅ **Live.** `ComplaintService.fileComplaint` → `POST /api/v1/complaints` (→ `frauds_described`); `ComplaintService.reportEntity` → `POST /api/v1/report_entity` (upserts the reported number/link/profile into the `suspicious_*` lists that ASE L3 checks); DAL emergency lock is built end-to-end (see DAL row). All fail open. | `data/remote/ComplaintService.kt`, `centralserver/backend/handlers/{complaints,report_entity}.go`, `engine/dal/DalController.kt` |
+| **Learn** (stories/quizzes) | ◑→✅ Quizzes now **fetched from the Central Server** (`GET /api/v1/nae/quizzes` ← `nae_questions`), with a bundled offline fallback; shorts still bundled. | `ui/learn/`, `data/repository/learn/`, `centralserver/.../nae_public.go` |
+| **NAE** — Cyber Hygiene Score + gamification | ◑ Server-backed quizzes + **no-repeat** (answered ids stored locally) + **Cyber Hygiene Score** (+4 correct / −1 wrong) surfaced on the Home header. Stories-based gamification / streaks still minimal. | `ui/learn/LearnActivity`, `MainActivity` (`tvHygieneScore`) |
+| **DAL** — Dynamic App & Service Locker (freeze apps + bank services on threat) | ✅ **Built end-to-end.** Device side: `DalAccessibilityService` covers UPI/banking apps with a full-screen overlay + detects the user's **emergency gesture** (volume-key combo). Server side: best-effort **Bank freeze** (`bank/`) so money can't move even if the overlay is bypassed (fails open). Two modes: visible **Protection Mode** and a **STEALTH "network-down" fake** (24h auto-release) for digital arrest / the emergency button. Triggers wired from **POE** (DIGITAL_ARREST→stealth, other CRITICAL→protection) and the **chatbot** safety-net. User controls live in the **Guard** tab (`DalSettingsActivity`). | `engine/dal/**`, `service/DalAccessibilityService`, `worker/DalReleaseWorker`, `ui/dal/DalSettingsActivity`, `data/remote/BankApi(Client)`, `bank/` |
+| **App authentication** — bank user signs in with account number + OTP | ✅ Built. `LoginActivity` (launcher) → `BankApi.requestOtp`/`verifyOtp` → session in `AuthManager`; `MainActivity` gate + drawer **Sign out**. Feeds the account to DAL and identity to the chatbot. ASE/POE stay device-local but now run under the signed-in user. | `ui/auth/LoginActivity`, `data/auth/AuthManager`, `data/remote/BankApi` |
+| **Bank service** — accounts, OTP login, credit/debit/transfer, service-lock enforcement | ✅ Built (separate **Next.js + Supabase** app in `bank/`): atomic ledger (`bank_credit`/`bank_debit`/`bank_transfer`), **app auth** (account number → OTP to registered mobile → session JWT, pluggable OTP with mock default), **DAL freeze API** + `dal_events` audit log, and an admin/DAL-simulation console. | `bank/` |
+| **UHE** — User Health Engine (distress detection, Guardian approvals) | ◑→✅ **Distress detection + high-alert behaviour built.** On-device, **100% rule/regex** pipeline (critical life-event detector forces HIGH → entity + keyword intent/emotion → policy scoring) producing a `VulnerabilityContext`, published to `UheContextHolder`; live UHE monitor page; tapped from ASE SMS/social capture. When elevated, notifications go **calm** (ASE `FraudNotifier` + POE calm channel, no siren) and saved **contact calls are still scanned** (`IdentityWorker`). Guardian approvals ✗ not built. | `engine/uhe/**`, `ui/UheLogsActivity`, `util/FraudNotifier` |
 | **FSE** — Fraud Simulation Engine (cloud-sent fake scams) | ✗ Not built (separate cloud service) | — |
-| **MLE** — Monitoring & Logging + central sync | ◑ Local `PipelineLogger`→`pipeline_logs`; `CentralReportingClient` is a placeholder | `util/PipelineLogger`, `engine/poe/reporting/` |
+| **MLE** — Monitoring & Logging + central sync | ◑→✅ Local `PipelineLogger`→`pipeline_logs`; **POE pattern sync is now live** — `HttpCentralReportingClient` reports CONFIRMED patterns as **anonymised** metadata (SHA-256 sender hashes + relative time window) to `POST /api/v1/report_pattern` (→ `frauds_described`), auto-run each POE scan for unreported confirmed patterns and via the Guard/pattern-detail **Report** button. Full log-sync layer still local-only. | `util/PipelineLogger`, `engine/poe/reporting/`, `worker/PoeWorker.kt`, `centralserver/backend/handlers/report_pattern.go` |
 | **Central Server / CSM** (Supabase/Mongo/RedShift, JWT) | ✗ External; app has a Retrofit stub + placeholder URL + dormant `AuthEntity` | `data/remote/`, `data/local/AuthEntity.kt` |
-| Accessibility (colour-blindness theming, guardian 2-step, audio UI) | ✗ Mostly not built (voice input exists in chatbot) | — |
+| Accessibility (colour-blindness theming, guardian 2-step, audio UI) | ◑ **Colour-blind palette** (Okabe-Ito, per-deficiency) + **spoken audio warnings** (TextToSpeech) now built, with an Accessibility settings screen (drawer → Settings); calm notifications + chatbot voice also live. Guardian 2-step approval still ✗. | `accessibility/**`, `ui/accessibility/AccessibilitySettingsActivity`, `util/FraudNotifier` |
 
 Legend: ✅ built · ◑ partial · ✗ not built.
 
@@ -44,12 +47,36 @@ The development whimsical board lists these as "Needs work (TODO)":
   "Extending the POE"). Purely additive and unit-testable.
 - **New capture channel:** add a receiver/service that calls
   `DataCaptureRepository.captureAndTrigger(...)`. Never enqueue workers directly.
-- **DAL (app locker):** greenfield, but a placeholder entry point now exists at
-  `engine/dal/DalController` (`emergencyLock`/`releaseLock`) already called by the
-  chatbot assistant on CRITICAL threats. Implement the real lockdown there
-  (foreground service + overlay/accessibility detection + UsageStats/DeviceAdmin to
-  gate financial apps) and nothing upstream changes. Natural UI home is the **Guard**
-  bottom-nav tab. Also hook triggers off ASE `HALTED_FRAUD` and POE `CRITICAL` patterns.
+- **DAL (app & service locker) — built; how it fits together:**
+  `engine/dal/DalController` is the single entry point (`engageForSignal`,
+  `triggerStealthNetworkDown`, `emergencyLock`, `releaseLock`). Each lock does two
+  things: (a) sets `DalState` and tells `service/DalAccessibilityService` to draw a
+  full-screen overlay over any app in `DalConfig.lockedPackages` (UPI/banking), and
+  (b) best-effort calls the bank `POST /api/dal/lock` (`X-Service-Key`) to freeze
+  services server-side — **fail open** if the bank is unreachable. Two modes:
+  `PROTECTION` (visible) and `STEALTH` (fake "network-down", 24h auto-release via
+  `worker/DalReleaseWorker`) used for digital arrest + the emergency gesture. The
+  accessibility service also detects the user's configured **emergency gesture**
+  (`onKeyEvent` volume combos; power via screen on/off). Triggers: `PoeWorker`
+  (DIGITAL_ARREST→stealth, other CRITICAL→protection) and the chatbot safety-net.
+  **Removal:** the user clears a lock from the **Guard** tab via an explicit
+  "threats cleared" acknowledgement — `DalController.acknowledgeThreatsAndRelease`
+  dismisses the active high-confidence POE patterns (status→`DISMISSED`) **before**
+  releasing, so the next reactive scan doesn't immediately re-lock. The dialog lists
+  the active threats and warns against acting under coercion.
+  **To extend:** add packages to `LockedApps`/`DalConfig`; add DAL triggers off ASE
+  `HALTED_FRAUD`; add re-auth on top of the acknowledgement; wire `UheContextHolder`
+  to raise sensitivity. The user turns everything on/off in the **Guard** tab.
+- **Bank auth (app login) — built.** `ui/auth/LoginActivity` is the launcher and
+  gates the app: a registered bank user signs in with **account number → OTP**
+  (`BankApi.requestOtp`/`verifyOtp` against `bank/`), and the session (token +
+  account + identity) is persisted in `data/auth/AuthManager` (SharedPreferences).
+  `MainActivity` redirects to login when there's no session; the drawer has
+  **Sign out**. On login the account is handed to the DAL (`DalConfig`), so a lock
+  freezes the signed-in user's bank; the chatbot pre-fills complaints from the
+  session. The dormant Room `AuthEntity`/`AuthDao` remain reserved for a future
+  Central-Server device session. **TODO:** device binding, token refresh, and
+  handling a 401 (clear session → re-login).
 - **Complaint filing:** `data/remote/ComplaintService` + `CentralServerApi.fileComplaint`
   (`POST v1/complaints`) define the shape; flip `ComplaintService.USE_REAL_BACKEND`
   and set a real `ApiClient.BASE_URL` to go live.

@@ -10,6 +10,13 @@
         <item name="android:colorBackground">@color/bg_page</item>
         <item name="colorSurface">@color/bg_white</item>
         <item name="colorOnSurface">@color/text_primary</item>
+        <!-- Semantic role defaults (full colour). Overridden by the colour-blind overlays. -->
+        <item name="colorSafe">@color/sem_safe</item>
+        <item name="colorSuspicious">@color/sem_suspicious</item>
+        <item name="colorFraud">@color/sem_fraud</item>
+        <item name="colorInfo">@color/sem_info</item>
+        <item name="colorBrand">@color/brand_indigo_dark</item>
+        <item name="colorBrandLight">@color/brand_indigo_light</item>
     </style>
 
     <style name="Theme.FinGuardApp.NoActionBar" parent="Theme.MaterialComponents.Light.NoActionBar">
@@ -25,6 +32,53 @@
         <item name="android:statusBarColor">@color/bg_white</item>
         <item name="android:navigationBarColor">@color/bg_white</item>
         <item name="android:windowLightStatusBar">true</item>
+        <!-- Semantic role defaults (full colour). Overridden by the colour-blind overlays. -->
+        <item name="colorSafe">@color/sem_safe</item>
+        <item name="colorSuspicious">@color/sem_suspicious</item>
+        <item name="colorFraud">@color/sem_fraud</item>
+        <item name="colorInfo">@color/sem_info</item>
+        <item name="colorBrand">@color/brand_indigo_dark</item>
+        <item name="colorBrandLight">@color/brand_indigo_light</item>
+    </style>
+
+    <!-- ══════════════════════════════════════════════════════════
+         Colour-blind overlays — layered on top of the base theme at
+         runtime by AppTheme.applyColorBlind(). Each remaps the four
+         semantic roles to a colour-blind-safe (Okabe-Ito) pairing AND
+         shifts the whole-app BRAND accent to a deficiency-appropriate
+         colour, so the recolour is obvious across the entire UI. Pair
+         with the redundant icons/labels (SemanticStyle) so meaning never
+         depends on colour alone.
+         · Red-green (deuter/protan): brand → TEAL; safe=blue,
+           suspicious=amber, fraud=vermilion.
+         · Blue-yellow (tritan): brand → PURPLE (blue is unsafe here);
+           safe=bluish-green, suspicious=orange, fraud=red, info=magenta.
+         ══════════════════════════════════════════════════════════ -->
+    <style name="ThemeOverlay.FinGuard.Deuteranopia" parent="">
+        <item name="colorSafe">@color/cb_blue</item>
+        <item name="colorSuspicious">@color/cb_orange</item>
+        <item name="colorFraud">@color/cb_vermilion</item>
+        <item name="colorInfo">@color/cb_sky</item>
+        <item name="colorBrand">@color/brand_teal_dark</item>
+        <item name="colorBrandLight">@color/brand_teal_light</item>
+    </style>
+
+    <style name="ThemeOverlay.FinGuard.Protanopia" parent="">
+        <item name="colorSafe">@color/cb_blue</item>
+        <item name="colorSuspicious">@color/cb_orange</item>
+        <item name="colorFraud">@color/cb_vermilion</item>
+        <item name="colorInfo">@color/cb_sky</item>
+        <item name="colorBrand">@color/brand_teal_dark</item>
+        <item name="colorBrandLight">@color/brand_teal_light</item>
+    </style>
+
+    <style name="ThemeOverlay.FinGuard.Tritanopia" parent="">
+        <item name="colorSafe">@color/cb_green</item>
+        <item name="colorSuspicious">@color/cb_orange</item>
+        <item name="colorFraud">@color/sem_fraud</item>
+        <item name="colorInfo">@color/cb_purple</item>
+        <item name="colorBrand">@color/brand_purple_dark</item>
+        <item name="colorBrandLight">@color/brand_purple_light</item>
     </style>
 
     <!-- Translucent interstitial for the Virtual Background Browser link check.
@@ -37,5 +91,11 @@
         <item name="android:windowContentOverlay">@null</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:backgroundDimEnabled">false</item>
+        <item name="colorSafe">@color/sem_safe</item>
+        <item name="colorSuspicious">@color/sem_suspicious</item>
+        <item name="colorFraud">@color/sem_fraud</item>
+        <item name="colorInfo">@color/sem_info</item>
+        <item name="colorBrand">@color/brand_indigo_dark</item>
+        <item name="colorBrandLight">@color/brand_indigo_light</item>
     </style>
 </resources>

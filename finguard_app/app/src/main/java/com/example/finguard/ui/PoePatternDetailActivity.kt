@@ -10,8 +10,12 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
 import androidx.lifecycle.lifecycleScope
 import com.example.finguard.R
+import com.example.finguard.accessibility.AccessibilityColors
+import com.example.finguard.accessibility.AppTheme
+import com.example.finguard.accessibility.SemanticSymbols
 import com.example.finguard.data.local.database.AppDatabase
 import com.example.finguard.data.local.entities.PatternEntity
+import com.example.finguard.engine.poe.reporting.HttpCentralReportingClient
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
@@ -35,6 +39,7 @@ class PoePatternDetailActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppTheme.applyColorBlind(this)
         setContentView(R.layout.activity_poe_pattern_detail)
 
         val toolbar = findViewById<Toolbar>(R.id.toolbar)
@@ -92,7 +97,7 @@ class PoePatternDetailActivity : AppCompatActivity() {
 
     private fun populateUi(pattern: PatternEntity) {
         tvPatternType.text = pattern.patternType.replace("_", " ")
-        tvSeverityBadge.text = pattern.severity
+        tvSeverityBadge.text = "${SemanticSymbols.forSeverity(pattern.severity)} ${pattern.severity}"
         tvStatus.text = "Status: ${pattern.status}"
         
         val confPercent = (pattern.confidence * 100).toInt()
@@ -119,14 +124,13 @@ class PoePatternDetailActivity : AppCompatActivity() {
             }
         }
 
-        val colorRes = when (pattern.severity) {
-            "CRITICAL" -> R.color.outcome_fraud
-            "HIGH" -> R.color.outcome_fraud
-            "MEDIUM" -> R.color.outcome_suspicious
-            else -> R.color.outcome_safe
+        val severityColor = when (pattern.severity) {
+            "CRITICAL", "HIGH" -> AccessibilityColors.danger(this)
+            "MEDIUM" -> AccessibilityColors.warning(this)
+            else -> AccessibilityColors.safe(this)
         }
         tvSeverityBadge.setTextColor(getColor(R.color.text_primary))
-        tvSeverityBadge.backgroundTintList = getColorStateList(colorRes)
+        tvSeverityBadge.backgroundTintList = android.content.res.ColorStateList.valueOf(severityColor)
 
         btnDismiss.isEnabled = pattern.status != "DISMISSED"
         btnReport.isEnabled = !pattern.reportedToCentral && pattern.status != "DISMISSED"
@@ -151,13 +155,31 @@ class PoePatternDetailActivity : AppCompatActivity() {
     private fun reportToCentral() {
         val pattern = currentPattern ?: return
         val patternDao = AppDatabase.getDatabase(this).patternDao()
+        val originalLabel = btnReport.text
+        btnReport.isEnabled = false
+        btnReport.text = "Reporting…"
         lifecycleScope.launch {
-            // Placeholder for CentralReportingClient.report(pattern)
-            val updated = pattern.copy(reportedToCentral = true, updatedAt = System.currentTimeMillis())
-            patternDao.updatePattern(updated)
-            currentPattern = updated
-            populateUi(updated)
-            Toast.makeText(this@PoePatternDetailActivity, "Reported to Central Server", Toast.LENGTH_SHORT).show()
+            val client = HttpCentralReportingClient(applicationContext)
+            // A manual "Report" is the user confirming this campaign, so report a
+            // CONFIRMED view of it. Only anonymised metadata leaves the device
+            // (SHA-256 sender hashes + relative time window — see the client).
+            val toReport = if (pattern.status == "CONFIRMED") pattern
+                           else pattern.copy(status = "CONFIRMED")
+            val ok = client.reportConfirmedPattern(toReport)
+            if (ok) {
+                val updated = pattern.copy(reportedToCentral = true, updatedAt = System.currentTimeMillis())
+                patternDao.updatePattern(updated)
+                currentPattern = updated
+                populateUi(updated)
+                Toast.makeText(this@PoePatternDetailActivity,
+                    "Reported to Central Server", Toast.LENGTH_SHORT).show()
+            } else {
+                // Fail open: leave the pattern unreported so it can be retried.
+                populateUi(pattern)
+                btnReport.text = originalLabel
+                Toast.makeText(this@PoePatternDetailActivity,
+                    "Couldn't reach the Central Server. Please try again.", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 }

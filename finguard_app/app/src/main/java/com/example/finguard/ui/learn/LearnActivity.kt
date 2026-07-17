@@ -176,17 +176,19 @@ class LearnActivity : BaseActivity() {
         }
 
         val isCorrect = (selectedIndex == mcq.correctOptionIndex)
+        // Colour-blind-aware verdict colours.
+        val pal = com.example.finguard.accessibility.AccessibilityColors.palette(this)
 
         if (isCorrect) {
-            selectedButton.setBackgroundColor(Color.parseColor("#4CAF50")) // Green
+            selectedButton.setBackgroundColor(pal.safe)
             score += 4
         } else {
-            selectedButton.setBackgroundColor(Color.parseColor("#F44336")) // Red
+            selectedButton.setBackgroundColor(pal.danger)
             score -= 1
-            
+
             // Highlight correct answer
             val correctButton = optionsContainer.getChildAt(mcq.correctOptionIndex) as MaterialButton
-            correctButton.setBackgroundColor(Color.parseColor("#4CAF50"))
+            correctButton.setBackgroundColor(pal.safe)
         }
 
         // Save progress

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Visible "Protection Mode" block shown over a UPI/banking app during a
+     non-stealth CRITICAL lock. Clearly FinGuard-branded — tells the user why. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:background="#0B1F3A"
+    android:padding="32dp"
+    android:clickable="true"
+    android:focusable="true">
+
+    <ImageView
+        android:layout_width="88dp"
+        android:layout_height="88dp"
+        android:src="@drawable/ic_shield"
+        android:contentDescription="@string/app_name"
+        android:tint="#4F9CF9" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:text="Protection Mode active"
+        android:textColor="#FFFFFF"
+        android:textSize="24sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="center"
+        android:text="FinGuard has paused banking and UPI apps to keep your money safe from an active scam."
+        android:textColor="#D6E2F5"
+        android:textSize="16sp" />
+
+    <TextView
+        android:id="@+id/tvDalReason"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:gravity="center"
+        android:text="Reason:"
+        android:textColor="#9FB6D6"
+        android:textSize="14sp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:gravity="center"
+        android:text="If you are being pressured or threatened on a call, hang up and call 1930 (cyber-crime helpline)."
+        android:textColor="#FFD27A"
+        android:textSize="14sp" />
+
+    <Button
+        android:id="@+id/btnDalManage"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="28dp"
+        android:text="Manage in FinGuard"
+        android:textColor="#0B1F3A"
+        android:backgroundTint="#4F9CF9" />
+
+</LinearLayout>

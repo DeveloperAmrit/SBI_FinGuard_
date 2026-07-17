@@ -70,20 +70,33 @@ object GeminiAssistantClient {
             return AssistantLlmResult.Err("no_api_key")
         }
 
+        // The user's chosen spoken language becomes the default reply language when
+        // the model can't confidently detect one from the message (e.g. the very
+        // first turn, or short/ambiguous input).
+        val preferredLang = com.example.finguard.accessibility.AccessibilityPrefs.spokenLanguage(context)
+        val preferredName = if (preferredLang == "auto") null
+            else com.example.finguard.accessibility.Languages.englishName(preferredLang)
+
         return withTimeoutOrNull(API_TIMEOUT_MS) {
-            withContext(Dispatchers.IO) { callApi(history, slotsJson, apiKey) }
+            withContext(Dispatchers.IO) { callApi(history, slotsJson, apiKey, preferredName) }
         } ?: AssistantLlmResult.Err("timeout")
     }
 
     private fun callApi(
         history: List<AssistantTurn>,
         slotsJson: String,
-        apiKey: String
+        apiKey: String,
+        preferredLanguage: String?
     ): AssistantLlmResult {
         return try {
             val url = "$BASE_URL/$MODEL:generateContent?key=$apiKey"
 
-            val systemText = SYSTEM_PROMPT + "\n\nCURRENT KNOWN SLOTS (JSON): " + slotsJson
+            val langHint = if (preferredLanguage != null)
+                "\n\nUSER'S PREFERRED LANGUAGE: $preferredLanguage. If you cannot confidently " +
+                    "detect the language from the user's message, reply in $preferredLanguage " +
+                    "instead of English. Still switch to whatever language the user actually writes/speaks."
+            else ""
+            val systemText = SYSTEM_PROMPT + langHint + "\n\nCURRENT KNOWN SLOTS (JSON): " + slotsJson
 
             val contents = JSONArray()
             for (turn in history) {

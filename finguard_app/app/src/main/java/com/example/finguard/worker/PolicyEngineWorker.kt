@@ -206,6 +206,18 @@ class PolicyEngineWorker(
                             )
                     }
                     dao.updateCommunication(updated)
+
+                    // ── Warn the user (the missing ASE user-facing alert) ──
+                    when (updated.finalClassification) {
+                        "FRAUD" -> com.example.finguard.util.FraudNotifier.notify(
+                            applicationContext, message.type, message.senderId, "FRAUD",
+                            output.reason
+                        )
+                        "SUSPICIOUS" -> com.example.finguard.util.FraudNotifier.notify(
+                            applicationContext, message.type, message.senderId, "SUSPICIOUS",
+                            output.reason
+                        )
+                    }
                     totalProcessed++
                 }
             }

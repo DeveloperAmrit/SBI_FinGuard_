@@ -78,6 +78,33 @@
     <color name="outcome_safe">#2E7D32</color>
     <color name="outcome_unknown">#78909C</color>
 
+    <!-- ── Colour-blind-safe semantic palette (Okabe-Ito) ─────── -->
+    <!-- Referenced by the ThemeOverlay.FinGuard.* colour-blind themes and by
+         AccessibilityColors (code). Keep the two in sync. -->
+    <color name="cb_blue">#0072B2</color>
+    <color name="cb_sky">#56B4E9</color>
+    <color name="cb_green">#009E73</color>
+    <color name="cb_yellow">#F0E442</color>
+    <color name="cb_orange">#E69F00</color>
+    <color name="cb_vermilion">#D55E00</color>
+    <color name="cb_purple">#CC79A7</color>
+    <!-- Default (full-colour) semantic roles. -->
+    <color name="sem_safe">#2E7D32</color>
+    <color name="sem_suspicious">#F57C00</color>
+    <color name="sem_fraud">#D32F2F</color>
+    <color name="sem_info">#2979FF</color>
+
+    <!-- Per-mode BRAND accent (drives the big gradient surfaces: hero card, chips,
+         badges, primary buttons). Default = SBI indigo. Colour-blind modes shift the
+         whole app to a clearly different, deficiency-appropriate brand colour so the
+         recolour is unmistakable. -->
+    <color name="brand_indigo_dark">#1A237E</color>
+    <color name="brand_indigo_light">#3949AB</color>
+    <color name="brand_teal_dark">#00695C</color>
+    <color name="brand_teal_light">#00897B</color>
+    <color name="brand_purple_dark">#6A1B9A</color>
+    <color name="brand_purple_light">#8E24AA</color>
+
     <!-- ── Chip Filter Colors ─────────────────────────────────── -->
     <color name="chip_selected_bg">#1A237E</color>
     <color name="chip_unselected_bg">#F0F2F5</color>

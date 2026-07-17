@@ -121,7 +121,7 @@
                         android:layout_width="28dp"
                         android:layout_height="28dp"
                         android:src="@drawable/ic_check_circle"
-                        android:tint="@color/status_safe" />
+                        android:tint="?attr/colorSafe" />
 
                     <TextView
                         android:id="@+id/tvUrlResult"
@@ -194,7 +194,7 @@
                     android:textAllCaps="false"
                     android:textSize="14sp"
                     android:textColor="@color/text_on_primary"
-                    app:backgroundTint="@color/status_safe"
+                    app:backgroundTint="?attr/colorSafe"
                     app:cornerRadius="14dp"
                     app:icon="@android:drawable/ic_menu_manage"
                     app:iconTint="@color/text_on_primary"
@@ -409,7 +409,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:textColor="@color/status_warn"
+                        android:textColor="?attr/colorSuspicious"
                         android:textSize="12sp"
                         android:lineSpacingExtra="3dp" />
                 </LinearLayout>
@@ -557,7 +557,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:textColor="@color/status_warn"
+                        android:textColor="?attr/colorSuspicious"
                         android:textSize="12sp"
                         android:lineSpacingExtra="3dp" />
                 </LinearLayout>

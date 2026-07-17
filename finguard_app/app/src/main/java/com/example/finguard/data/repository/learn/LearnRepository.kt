@@ -1,5 +1,7 @@
 package com.example.finguard.data.repository.learn
 
+import android.util.Log
+import com.example.finguard.data.remote.ApiClient
 import kotlinx.coroutines.delay
 
 data class Mcq(
@@ -17,9 +19,36 @@ data class ShortVideo(
 
 class LearnRepository {
 
-    // Simulating a network call
+    /**
+     * Fetch awareness quizzes from the Central Server (NAE). Falls back to a
+     * small bundled set when offline / the server is unreachable, so the Learn
+     * Center always has content. The Learn screen skips already-answered ids.
+     */
     suspend fun fetchMcqs(): List<Mcq> {
-        delay(500) // Mock latency
+        return try {
+            val resp = ApiClient.centralServerApi.getNaeQuizzes()
+            val body = resp.body()
+            if (resp.isSuccessful && !body.isNullOrEmpty()) {
+                body.map { dto ->
+                    Mcq(
+                        id = dto.id,
+                        question = dto.question,
+                        options = dto.options,
+                        correctOptionIndex = dto.correctOptionIndex
+                    )
+                }
+            } else {
+                Log.w("LearnRepository", "Quiz fetch empty/failed (${resp.code()}) — using fallback")
+                fallbackMcqs()
+            }
+        } catch (e: Exception) {
+            Log.w("LearnRepository", "Quiz fetch error — using fallback: ${e.message}")
+            fallbackMcqs()
+        }
+    }
+
+    // Bundled offline fallback quizzes.
+    private fun fallbackMcqs(): List<Mcq> {
         return listOf(
             Mcq(
                 id = "mcq_1",

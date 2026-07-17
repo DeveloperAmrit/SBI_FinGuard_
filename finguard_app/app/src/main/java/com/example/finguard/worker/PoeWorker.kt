@@ -6,8 +6,11 @@ import androidx.work.*
 import com.example.finguard.data.local.database.AppDatabase
 import com.example.finguard.engine.poe.DeviceStateProvider
 import com.example.finguard.engine.poe.PoeOrchestrator
+import com.example.finguard.engine.dal.DalController
+import com.example.finguard.engine.dal.DalState
 import com.example.finguard.engine.poe.cloud.CloudEscalationManager
 import com.example.finguard.engine.poe.notification.PoeNotificationManager
+import com.example.finguard.engine.poe.reporting.HttpCentralReportingClient
 import com.example.finguard.util.PipelineLogger
 import java.util.concurrent.TimeUnit
 
@@ -140,6 +143,57 @@ class PoeWorker(
 
                 // Process cloud escalation for borderline matches
                 CloudEscalationManager.processEscalationQueue(applicationContext, patternDao)
+
+                // ── DAL trigger ──────────────────────────────────────────────
+                // High-confidence CRITICAL patterns engage the Dynamic App & Service
+                // Locker. DIGITAL_ARREST uses the STEALTH "network-down" fake (so a
+                // coercing scammer sees a fake outage, not a FinGuard block); other
+                // CRITICAL patterns use the visible Protection Mode. Skip if a lock
+                // is already active to avoid re-engaging on every reactive scan.
+                if (!DalState.isActive(applicationContext)) {
+                    val critical = patternDao.getHighConfidenceActivePatterns()
+                        .filter { it.severity == "CRITICAL" }
+                    val digitalArrest = critical.firstOrNull { it.patternType == "DIGITAL_ARREST" }
+                    when {
+                        digitalArrest != null -> DalController.triggerStealthNetworkDown(
+                            applicationContext, reason = "poe_digital_arrest", source = "POE"
+                        )
+                        critical.isNotEmpty() -> DalController.engageForSignal(
+                            applicationContext,
+                            signalType = critical.first().patternType,
+                            source = "POE",
+                            reason = "poe_${critical.first().patternType.lowercase()}"
+                        )
+                    }
+                }
+            }
+
+            // ── Community reporting ──────────────────────────────────────────
+            // Push any CONFIRMED-but-unreported patterns to the Central Server as
+            // ANONYMISED metadata (SHA-256 sender hashes + relative time window —
+            // see HttpCentralReportingClient). Fail-open: a failed report leaves
+            // reportedToCentral=false so the next scan retries it.
+            try {
+                val unreported = patternDao.getUnreportedConfirmedPatterns()
+                if (unreported.isNotEmpty()) {
+                    val reportingClient = HttpCentralReportingClient(applicationContext)
+                    var reported = 0
+                    for (p in unreported) {
+                        if (reportingClient.reportConfirmedPattern(p)) {
+                            patternDao.updatePattern(
+                                p.copy(reportedToCentral = true, updatedAt = System.currentTimeMillis())
+                            )
+                            reported++
+                        }
+                    }
+                    if (reported > 0) {
+                        PipelineLogger.info(applicationContext, LAYER,
+                            "📡 Reported $reported confirmed pattern(s) to Central Server")
+                    }
+                }
+            } catch (e: Exception) {
+                PipelineLogger.error(applicationContext, LAYER,
+                    "Community pattern reporting failed", e.message)
             }
 
             PipelineLogger.info(applicationContext, LAYER,

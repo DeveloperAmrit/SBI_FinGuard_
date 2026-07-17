@@ -74,16 +74,29 @@ class ChatbotActivity : BaseActivity() {
         // Greeting + quick-start options. Everything the user says next (typed or
         // spoken, in any language) is routed through the assistant orchestrator,
         // which replies in the user's own language.
+        // Greet in the user's chosen language (the assistant then adapts to whatever
+        // the user actually types/speaks).
+        val hi = com.example.finguard.accessibility.AccessibilityPrefs.spokenLanguage(this) == "hi" ||
+            com.example.finguard.accessibility.AccessibilityPrefs.appLanguage(this) == "hi"
         addMessage(ChatMessage(
-            text = "Hello! I'm FinGuard Assistant. Tell me what happened — you can type, " +
-                "or tap the mic and speak in your own language.",
+            text = if (hi)
+                "नमस्ते! मैं फिनगार्ड असिस्टेंट हूँ। बताइए क्या हुआ — आप टाइप कर सकते हैं, " +
+                    "या माइक दबाकर अपनी भाषा में बोल सकते हैं।"
+            else
+                "Hello! I'm FinGuard Assistant. Tell me what happened — you can type, " +
+                    "or tap the mic and speak in your own language.",
             sender = SenderType.BOT
         ))
         addMessage(ChatMessage(
-            text = "How can I help you today?",
+            text = if (hi) "मैं आपकी कैसे मदद कर सकता हूँ?" else "How can I help you today?",
             sender = SenderType.BOT,
             type = MessageType.MCQ,
-            options = listOf(
+            options = if (hi) listOf(
+                "मेरे पैसे चले गए / अनधिकृत लेन-देन",
+                "अभी कोई मुझ पर दबाव डाल रहा है",
+                "क्या यह संदेश या नंबर स्कैम है?",
+                "किसी संदिग्ध नंबर की रिपोर्ट करें"
+            ) else listOf(
                 "I lost money / unauthorized transaction",
                 "Someone is pressuring me right now",
                 "Is this message or number a scam?",

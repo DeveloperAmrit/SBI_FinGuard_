@@ -40,11 +40,11 @@ enum class NextStep {
 
 enum class ClarificationType { MCQ, FILL_IN_BLANK }
 
-/** The concrete side-effects the assistant can trigger. All are placeholders today. */
+/** The concrete side-effects the assistant can trigger. */
 enum class ActionType {
-    FILE_COMPLAINT,     // → ComplaintService (central server, placeholder)
-    TRIGGER_DAL_LOCK,   // → DalController (Dynamic App Locker, placeholder)
-    REPORT_NUMBER,      // → ComplaintService.reportEntity (placeholder)
+    FILE_COMPLAINT,     // → ComplaintService.fileComplaint (Central Server /v1/complaints)
+    TRIGGER_DAL_LOCK,   // → DalController (Dynamic App & Service Locker)
+    REPORT_NUMBER,      // → ComplaintService.reportEntity (Central Server /v1/report_entity)
     NONE
 }
 

@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.finguard.BuildConfig
 import com.example.finguard.R
+import com.example.finguard.accessibility.AccessibilityColors
 import com.example.finguard.data.local.database.AppDatabase
 import com.example.finguard.data.local.entities.SafeBrowsingCacheEntity
 import com.example.finguard.engine.scan.AppRiskAnalyzer
@@ -118,11 +119,11 @@ class ScanActivity : BaseActivity() {
                 if (result) {
                     ivResultIcon.setImageResource(R.drawable.ic_check_circle)
                     tvResult.text = "This URL is safe.\n$url"
-                    tvResult.setTextColor(getColor(R.color.status_safe_green))
+                    tvResult.setTextColor(AccessibilityColors.safe(applicationContext))
                 } else {
                     ivResultIcon.setImageResource(R.drawable.ic_error_circle)
                     tvResult.text = "Malicious URL detected!\n$url"
-                    tvResult.setTextColor(getColor(R.color.status_danger_red))
+                    tvResult.setTextColor(AccessibilityColors.danger(applicationContext))
                 }
             }
         }
@@ -324,19 +325,19 @@ class ScanActivity : BaseActivity() {
                     tvRisk.text = "SAFE"
                     tvRisk.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_check_circle, 0, 0, 0)
                     tvRisk.compoundDrawablePadding = 12
-                    tvRisk.setTextColor(getColor(R.color.status_safe_green))
+                    tvRisk.setTextColor(AccessibilityColors.safe(applicationContext))
                 }
                 AppRiskAnalyzer.RiskLevel.SUSPICIOUS -> {
                     tvRisk.text = "SUSPICIOUS"
                     tvRisk.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_warning_circle, 0, 0, 0)
                     tvRisk.compoundDrawablePadding = 12
-                    tvRisk.setTextColor(getColor(R.color.status_warn_amber))
+                    tvRisk.setTextColor(AccessibilityColors.warning(applicationContext))
                 }
                 AppRiskAnalyzer.RiskLevel.DANGEROUS -> {
                     tvRisk.text = "DANGEROUS"
                     tvRisk.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_error_circle, 0, 0, 0)
                     tvRisk.compoundDrawablePadding = 12
-                    tvRisk.setTextColor(getColor(R.color.status_danger_red))
+                    tvRisk.setTextColor(AccessibilityColors.danger(applicationContext))
                 }
             }
 
@@ -363,7 +364,7 @@ class ScanActivity : BaseActivity() {
                 tvReasons.visibility = View.VISIBLE
             } else {
                 tvReasons.text = "No issues found"
-                tvReasons.setTextColor(getColor(R.color.status_safe_green))
+                tvReasons.setTextColor(AccessibilityColors.safe(applicationContext))
                 tvReasons.visibility = View.VISIBLE
             }
 
@@ -443,19 +444,19 @@ class ScanActivity : BaseActivity() {
                     tvOverallRisk.text = "Document is SAFE"
                     tvOverallRisk.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_check_circle, 0, 0, 0)
                     tvOverallRisk.compoundDrawablePadding = 12
-                    tvOverallRisk.setTextColor(getColor(R.color.status_safe_green))
+                    tvOverallRisk.setTextColor(AccessibilityColors.safe(applicationContext))
                 }
                 DocumentScanner.RiskLevel.SUSPICIOUS -> {
                     tvOverallRisk.text = "SUSPICIOUS content detected"
                     tvOverallRisk.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_warning_circle, 0, 0, 0)
                     tvOverallRisk.compoundDrawablePadding = 12
-                    tvOverallRisk.setTextColor(getColor(R.color.status_warn_amber))
+                    tvOverallRisk.setTextColor(AccessibilityColors.warning(applicationContext))
                 }
                 DocumentScanner.RiskLevel.DANGEROUS -> {
                     tvOverallRisk.text = "DANGEROUS content detected!"
                     tvOverallRisk.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_error_circle, 0, 0, 0)
                     tvOverallRisk.compoundDrawablePadding = 12
-                    tvOverallRisk.setTextColor(getColor(R.color.status_danger_red))
+                    tvOverallRisk.setTextColor(AccessibilityColors.danger(applicationContext))
                 }
             }
 

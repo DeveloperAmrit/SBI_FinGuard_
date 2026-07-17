@@ -1,13 +1,14 @@
 package com.example.finguard.ui
 
 import android.content.Intent
+import android.os.Bundle
 import android.view.View
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.GravityCompat
 import androidx.drawerlayout.widget.DrawerLayout
 import com.example.finguard.MainActivity
 import com.example.finguard.R
+import com.example.finguard.accessibility.AppTheme
 import com.example.finguard.ui.learn.LearnActivity
 
 /**
@@ -18,6 +19,13 @@ import com.example.finguard.ui.learn.LearnActivity
  * extend this class and call [setupCommonNavigation] in onCreate.
  */
 open class BaseActivity : AppCompatActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Layer the colour-blind palette overlay before the subclass inflates its
+        // layout, so every ?attr/color* in this screen resolves to the safe palette.
+        AppTheme.applyColorBlind(this)
+    }
 
     /**
      * Call this in onCreate() after setContentView() to wire up the
@@ -48,9 +56,13 @@ open class BaseActivity : AppCompatActivity() {
             }
         }
 
-        // Guard
+        // Guard — DAL App & Service Locker control panel
         findViewById<View>(R.id.navGuard)?.setOnClickListener {
-            Toast.makeText(this, "Guard tab coming soon", Toast.LENGTH_SHORT).show()
+            if (this !is com.example.finguard.ui.dal.DalSettingsActivity) {
+                val intent = Intent(this, com.example.finguard.ui.dal.DalSettingsActivity::class.java)
+                startActivity(intent)
+                if (this !is MainActivity) finish()
+            }
         }
 
         // Learn

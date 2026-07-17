@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_page"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Demo Control"
+            android:fontFamily="sans-serif-medium"
+            android:textColor="@color/text_primary"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Fallback injector for the presentation. Real SMS/calls work too — this guarantees the demo. Grant SMS/notification/dialer permissions and sign in first."
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp"
+            android:lineSpacingExtra="2dp" />
+
+        <TextView
+            android:id="@+id/tvDemoStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:padding="14dp"
+            android:background="@drawable/bg_scan_card"
+            android:text="Ready."
+            android:fontFamily="sans-serif-medium"
+            android:textColor="@color/primary_700"
+            android:textSize="13sp" />
+
+        <!-- Attack 1 -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Attack 1 — Fake lottery"
+            android:fontFamily="sans-serif-medium"
+            android:textColor="@color/primary_700"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <Button android:id="@+id/btnA1Sms"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="10dp" android:text="① Lottery SMS"
+            android:textAllCaps="false" android:textColor="@color/primary_900" android:backgroundTint="@color/primary_50" />
+        <Button android:id="@+id/btnA1Call"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" android:text="② Convenience-fee call"
+            android:textAllCaps="false" android:textColor="@color/primary_900" android:backgroundTint="@color/primary_50" />
+        <Button android:id="@+id/btnA1Link"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" android:text="③ Malicious-link SMS"
+            android:textAllCaps="false" android:textColor="@color/primary_900" android:backgroundTint="@color/primary_50" />
+        <Button android:id="@+id/btnA1All"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="10dp" android:text="▶ Run all Attack 1"
+            android:textAllCaps="false" android:textStyle="bold" android:textColor="@color/text_on_primary" android:backgroundTint="@color/primary_900" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="Step ④ (fake SBI YONO): download/install a fake-YONO APK on the device — AppGuardService scans it live. Not injectable here."
+            android:textColor="@color/text_muted"
+            android:textSize="12sp"
+            android:lineSpacingExtra="2dp" />
+
+        <!-- Attack 2 -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            android:text="Attack 2 — Digital arrest under stress"
+            android:fontFamily="sans-serif-medium"
+            android:textColor="@color/primary_700"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <Button android:id="@+id/btnA2Uhe"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="10dp" android:text="① Distress message (triggers UHE)"
+            android:textAllCaps="false" android:textColor="@color/primary_900" android:backgroundTint="@color/primary_50" />
+        <Button android:id="@+id/btnA2Cbi"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" android:text="② Fake-CBI SMS (transfer funds)"
+            android:textAllCaps="false" android:textColor="@color/primary_900" android:backgroundTint="@color/primary_50" />
+        <Button android:id="@+id/btnA2Police"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" android:text="③ Police call (isolate yourself)"
+            android:textAllCaps="false" android:textColor="@color/primary_900" android:backgroundTint="@color/primary_50" />
+        <Button android:id="@+id/btnA2Link"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" android:text="④ Fake-CBI link SMS"
+            android:textAllCaps="false" android:textColor="@color/primary_900" android:backgroundTint="@color/primary_50" />
+        <Button android:id="@+id/btnA2All"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="10dp" android:text="▶ Run all Attack 2"
+            android:textAllCaps="false" android:textStyle="bold" android:textColor="@color/text_on_primary" android:backgroundTint="@color/primary_900" />
+
+        <View android:layout_width="match_parent" android:layout_height="32dp" />
+    </LinearLayout>
+</ScrollView>

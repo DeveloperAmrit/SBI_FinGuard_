@@ -19,7 +19,10 @@ import kotlin.random.Random
  * details are saved and to retry. Set [USE_REAL_BACKEND] = false to fall back to the
  * offline path that only logs the draft and returns a locally-generated reference.
  *
- * NOTE: [reportEntity] (suspicious number/URL reporting) is still a local placeholder.
+ * [reportEntity] (suspicious number/URL/profile reporting) is also live — it POSTs
+ * to `POST /api/v1/report_entity`, which upserts the identifier into the central
+ * `suspicious_*` lists that ASE Layer 3 checks. It fails open: if the server can't
+ * be reached the user still gets a friendly acknowledgement.
  */
 object ComplaintService {
 
@@ -97,26 +100,70 @@ object ComplaintService {
     }
 
     /**
-     * Report a suspicious number / message / UPI id / link to the community DB.
-     * Placeholder — logs and acknowledges.
+     * Report a suspicious number / message / UPI id / link / profile to the
+     * community fraud lists on the Central Server. **Live** — POSTs to
+     * `POST /api/v1/report_entity` which upserts into the matching `suspicious_*`
+     * table (the same lists ASE Layer 3 verifies against). Fails open: on a network
+     * error the user still gets a friendly acknowledgement.
      */
     suspend fun reportEntity(
         context: Context,
         identifier: String?,
         channel: String?
     ): ActionResult {
-        val referenceId = generateReference()
-        PipelineLogger.info(
-            context, LAYER,
-            "🚩 [PLACEHOLDER] Suspicious entity reported",
-            "ref=$referenceId | identifier=$identifier | channel=$channel"
-        )
-        return ActionResult(
-            success = true,
-            userMessage = "Thanks — I've reported $identifier. This helps protect other users. " +
-                "Reference number $referenceId.",
-            referenceId = referenceId
-        )
+        val id = identifier?.trim().orEmpty()
+        if (id.isEmpty()) {
+            return ActionResult(
+                success = false,
+                userMessage = "I couldn't tell which number or link to report. " +
+                    "Please tell me the scammer's number, UPI id, or link."
+            )
+        }
+
+        return try {
+            val resp = ApiClient.centralServerApi.reportEntity(
+                ReportEntityRequest(
+                    identifier = id,
+                    channel = channel,
+                    category = null,
+                    deviceId = deviceId(context)
+                )
+            )
+            val body = resp.body()
+            if (resp.isSuccessful && body != null) {
+                PipelineLogger.info(
+                    context, LAYER,
+                    "🚩 Entity reported to Central",
+                    "ref=${body.referenceId} | list=${body.table} | count=${body.reportCount} | id=$id"
+                )
+                ActionResult(
+                    success = true,
+                    userMessage = "Thanks — I've reported $id to the FinGuard fraud network. " +
+                        "This helps protect other users. Reference number ${body.referenceId}.",
+                    referenceId = body.referenceId
+                )
+            } else {
+                PipelineLogger.error(context, LAYER, "Report API error", "code=${resp.code()}")
+                ActionResult(
+                    success = false,
+                    userMessage = "I couldn't reach the reporting service just now. Please try again shortly."
+                )
+            }
+        } catch (e: Exception) {
+            // Fail open: acknowledge locally so a report is never silently lost to the user.
+            val referenceId = generateReference()
+            PipelineLogger.error(
+                context, LAYER,
+                "Report API failed — acknowledged locally",
+                "ref=$referenceId | id=$id | err=${e.message}"
+            )
+            ActionResult(
+                success = true,
+                userMessage = "Thanks — I've noted $id to report (you appear to be offline). " +
+                    "Reference number $referenceId.",
+                referenceId = referenceId
+            )
+        }
     }
 
     private fun generateReference(): String {

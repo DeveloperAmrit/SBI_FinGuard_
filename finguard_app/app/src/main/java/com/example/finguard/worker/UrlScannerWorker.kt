@@ -158,6 +158,10 @@ class UrlScannerWorker(
             dao.updateCommunication(
                 parent.copy(isFraud = true, finalClassification = "FRAUD", processingStatus = "HALTED_FRAUD")
             )
+            com.example.finguard.util.FraudNotifier.notify(
+                applicationContext, parent.type, parent.senderId, "FRAUD",
+                "This message contains a malicious link"
+            )
         }
     }
 

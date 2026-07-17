@@ -154,7 +154,7 @@
                                     android:layout_height="wrap_content"
                                     android:layout_marginStart="6dp"
                                     android:text="@string/home_ai_engine_active"
-                                    android:textColor="@color/status_safe"
+                                    android:textColor="?attr/colorSafe"
                                     android:textStyle="bold"
                                     android:textSize="11sp" />
                             </LinearLayout>
@@ -254,7 +254,7 @@
                         android:background="@drawable/bg_icon_circle"
                         android:padding="10dp"
                         android:src="@drawable/ic_search"
-                        android:tint="@color/primary_500" />
+                        android:tint="?attr/colorBrand" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -284,7 +284,7 @@
                         android:background="@drawable/bg_icon_circle"
                         android:padding="10dp"
                         android:src="@drawable/ic_report"
-                        android:tint="@color/primary_500" />
+                        android:tint="?attr/colorBrand" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -314,7 +314,7 @@
                         android:background="@drawable/bg_icon_circle"
                         android:padding="10dp"
                         android:src="@drawable/ic_family"
-                        android:tint="@color/primary_500" />
+                        android:tint="?attr/colorBrand" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -344,7 +344,7 @@
                         android:background="@drawable/bg_icon_circle"
                         android:padding="10dp"
                         android:src="@drawable/ic_emergency"
-                        android:tint="@color/status_warn" />
+                        android:tint="?attr/colorSuspicious" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -415,7 +415,7 @@
                         android:layout_width="28dp"
                         android:layout_height="28dp"
                         android:src="@drawable/ic_error_circle"
-                        android:tint="@color/status_danger" />
+                        android:tint="?attr/colorFraud" />
 
                     <TextView
                         android:id="@+id/tvAlert1"
@@ -444,7 +444,7 @@
                         android:layout_width="28dp"
                         android:layout_height="28dp"
                         android:src="@drawable/ic_check_circle"
-                        android:tint="@color/status_safe" />
+                        android:tint="?attr/colorSafe" />
 
                     <TextView
                         android:id="@+id/tvAlert2"
@@ -473,7 +473,7 @@
                         android:layout_width="28dp"
                         android:layout_height="28dp"
                         android:src="@drawable/ic_warning_circle"
-                        android:tint="@color/status_warn" />
+                        android:tint="?attr/colorSuspicious" />
 
                     <TextView
                         android:id="@+id/tvAlert3"
@@ -534,7 +534,7 @@
                             android:fontFamily="sans-serif-medium"
                             android:gravity="center"
                             android:text="94"
-                            android:textColor="@color/status_safe"
+                            android:textColor="?attr/colorSafe"
                             android:textSize="24sp"
                             android:textStyle="bold" />
                     </FrameLayout>

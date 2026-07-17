@@ -62,6 +62,28 @@ func main() {
 	complaintHandler := &handlers.ComplaintHandler{Client: client}
 	mux.Handle("/api/v1/complaints", complaintHandler)
 
+	// App-facing identity verification (public — ASE Layer 3 checks senders against
+	// the central fraud lists). Backs CentralServerApi.verifySender().
+	verifyHandler := &handlers.VerifyHandler{Client: client}
+	mux.Handle("/api/v1/verify_identity", verifyHandler)
+
+	// App-facing community report (public — the chatbot reports a scammer number /
+	// link / profile). Upserts into the suspicious_* lists that verify_identity
+	// reads, closing the feedback loop. Backs CentralServerApi.reportEntity().
+	reportEntityHandler := &handlers.ReportEntityHandler{Client: client}
+	mux.Handle("/api/v1/report_entity", reportEntityHandler)
+
+	// App-facing POE pattern report (public — the device reports a CONFIRMED fraud
+	// campaign as ANONYMISED metadata). Persists into frauds_described. Backs the
+	// app's CentralReportingClient.
+	reportPatternHandler := &handlers.ReportPatternHandler{Client: client}
+	mux.Handle("/api/v1/report_pattern", reportPatternHandler)
+
+	// App-facing NAE quizzes (public — the Learn Center fetches awareness quizzes).
+	// Returns active nae_questions in the app's Mcq shape (0-based correct index).
+	naePublicHandler := &handlers.NaePublicHandler{Client: client}
+	mux.Handle("/api/v1/nae/quizzes", naePublicHandler)
+
 	// Protected handler that requires the valid JWT and trusted device
 	protectedHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)

@@ -2,6 +2,7 @@ package com.example.finguard.engine.assistant
 
 import android.content.Context
 import com.example.finguard.BuildConfig
+import com.example.finguard.data.auth.AuthManager
 import com.example.finguard.data.remote.ComplaintService
 import com.example.finguard.engine.dal.DalController
 import com.example.finguard.util.PipelineLogger
@@ -145,7 +146,7 @@ class AssistantOrchestrator(private val appContext: Context) {
     }
 
     // ────────────────────────────────────────────────────────────────────────
-    //  Action execution (all placeholders today)
+    //  Action execution
     // ────────────────────────────────────────────────────────────────────────
 
     private suspend fun execute(action: AssistantAction): ActionResult = when (action.type) {
@@ -166,8 +167,21 @@ class AssistantOrchestrator(private val appContext: Context) {
             ActionResult(false, "No action was needed.")
     }
 
-    /** Slots relevant to a complaint, taking any action params as overrides. */
-    private fun complaintParams(): Map<String, String> = slots.toMap()
+    /**
+     * Slots relevant to a complaint. Pre-fills the victim's identity from the
+     * authenticated bank session ([AuthManager]) when the user hasn't stated it,
+     * so complaints are attributed to the signed-in user without asking again.
+     * Anything the user actually said (slots) always wins.
+     */
+    private fun complaintParams(): Map<String, String> {
+        val params = slots.toMap().toMutableMap()
+        AuthManager.current(appContext)?.let { session ->
+            session.fullName?.let { params.putIfAbsent("victim_name", it) }
+            session.mobileNumber?.let { params.putIfAbsent("contact_number", it) }
+            params.putIfAbsent("account_last4", session.accountNumber.takeLast(4))
+        }
+        return params.filterValues { it.isNotBlank() }
+    }
 
     private fun reasonFrom(r: AssistantResponse): String =
         (slots["incident_type"] ?: r.intent.name).lowercase()

@@ -28,6 +28,8 @@ class CallMonitorService : InCallService() {
     private val uplinkBuilder = StringBuilder()
     private val downlinkBuilder = StringBuilder()
     private var isSpeakerMode = false
+    // Real-time in-call warning: fire at most once per call.
+    private var warnedThisCall = false
 
     override fun onCallAdded(call: Call) {
         super.onCallAdded(call)
@@ -35,6 +37,7 @@ class CallMonitorService : InCallService() {
         // Extract caller number
         val handle = call.details.handle
         currentCallerNumber = handle?.schemeSpecificPart
+        warnedThisCall = false
         Log.d("CallMonitorService", "Call Added: $currentCallerNumber")
         
         // Use InCallService's onCallAudioStateChanged directly instead of Call.Callback
@@ -148,6 +151,22 @@ class CallMonitorService : InCallService() {
                                     // Earpiece mode. Mic only picks up User's voice. Downlink stays empty.
                                     uplinkBuilder.append(text).append(". ")
                                     Log.d("CallMonitorService", "Live Transcript (Uplink Only): $text")
+                                }
+
+                                // ── Real-time in-call fraud warning ──────────
+                                // Analyse the running transcript live and warn the
+                                // user DURING the call (not just after it ends).
+                                if (!warnedThisCall) {
+                                    val running = (downlinkBuilder.toString() + " " + uplinkBuilder.toString()).trim()
+                                    if (com.example.finguard.engine.InCallGuard.looksFraudulent(running)) {
+                                        warnedThisCall = true
+                                        com.example.finguard.util.FraudNotifier.notify(
+                                            applicationContext, "CALL", currentCallerNumber, "FRAUD",
+                                            "This caller is asking you to pay or share sensitive details",
+                                            liveCall = true
+                                        )
+                                        Log.w("CallMonitorService", "⚠️ Live in-call fraud warning fired")
+                                    }
                                 }
                             }
                             startListening()

@@ -43,6 +43,9 @@ object PoeNotificationManager {
     private const val CHANNEL_CRITICAL = "poe_critical"
     private const val CHANNEL_HIGH = "poe_high"
     private const val CHANNEL_MEDIUM = "poe_medium"
+    // Calm channel used when the UHE reports the user is stressed/vulnerable —
+    // no alarm siren, no red-alert, gentle wording ("calm notifications").
+    private const val CHANNEL_CALM = "poe_calm"
     private const val SUMMARY_NOTIFICATION_ID = 9000
 
     /**
@@ -74,9 +77,14 @@ object PoeNotificationManager {
      * Send a single notification for a detected pattern.
      */
     private fun sendPatternNotification(context: Context, pattern: PatternEntity, notificationId: Int) {
-        val channelId = when (pattern.severity) {
-            "CRITICAL" -> CHANNEL_CRITICAL
-            "HIGH" -> CHANNEL_HIGH
+        // Calm mode: when the user appears vulnerable (UHE elevated), never use the
+        // alarm siren — use a gentle channel and reassuring wording instead.
+        val calm = com.example.finguard.engine.uhe.UheContextHolder.isElevated
+
+        val channelId = when {
+            calm -> CHANNEL_CALM
+            pattern.severity == "CRITICAL" -> CHANNEL_CRITICAL
+            pattern.severity == "HIGH" -> CHANNEL_HIGH
             else -> CHANNEL_MEDIUM
         }
 
@@ -84,14 +92,16 @@ object PoeNotificationManager {
             PatternType.valueOf(pattern.patternType)
         } catch (e: Exception) { null }
 
-        val title = "⚠️ ${patternType?.displayName ?: pattern.patternType}"
+        val title = if (calm) "🛡️ FinGuard is protecting you"
+            else "⚠️ ${patternType?.displayName ?: pattern.patternType}"
         val confidencePercent = (pattern.confidence * 100).toInt()
         val shortSummary = pattern.evidenceSummary.lines().firstOrNull()
             ?.removePrefix("• ") ?: "Suspicious pattern detected"
 
-        val priority = when (pattern.severity) {
-            "CRITICAL" -> NotificationCompat.PRIORITY_MAX
-            "HIGH" -> NotificationCompat.PRIORITY_HIGH
+        val priority = when {
+            calm -> NotificationCompat.PRIORITY_DEFAULT
+            pattern.severity == "CRITICAL" -> NotificationCompat.PRIORITY_MAX
+            pattern.severity == "HIGH" -> NotificationCompat.PRIORITY_HIGH
             else -> NotificationCompat.PRIORITY_DEFAULT
         }
 
@@ -106,7 +116,7 @@ object PoeNotificationManager {
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
 
-        if (pattern.severity == "CRITICAL") {
+        if (pattern.severity == "CRITICAL" && !calm) {
             builder.setVibrate(longArrayOf(0, 500, 200, 500, 200, 500))
             val alarmSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
             builder.setSound(alarmSound)
@@ -115,6 +125,9 @@ object PoeNotificationManager {
         try {
             NotificationManagerCompat.from(context).notify(notificationId, builder.build())
             Log.d(TAG, "Notification sent: ${pattern.patternType} (severity=${pattern.severity})")
+            // Voice notifications: read the alert aloud (no-op unless the user enabled it).
+            val spoken = (if (calm) "FinGuard is protecting you. " else "FinGuard fraud alert. ") + shortSummary
+            com.example.finguard.accessibility.SpeechAnnouncer.announce(context, spoken)
         } catch (e: SecurityException) {
             Log.w(TAG, "Notification permission not granted: ${e.message}")
         }
@@ -217,6 +230,17 @@ object PoeNotificationManager {
             description = "Possible fraud pattern detected — informational"
         }
 
-        manager.createNotificationChannels(listOf(critical, high, medium))
+        // Calm channel — gentle, no alarm sound (used when UHE reports stress).
+        val calm = NotificationChannel(
+            CHANNEL_CALM,
+            "Calm Protection Alerts",
+            NotificationManager.IMPORTANCE_DEFAULT
+        ).apply {
+            description = "Gentle, reassuring alerts shown when you may be under stress."
+            enableVibration(false)
+            setSound(null, null)
+        }
+
+        manager.createNotificationChannels(listOf(critical, high, medium, calm))
     }
 }

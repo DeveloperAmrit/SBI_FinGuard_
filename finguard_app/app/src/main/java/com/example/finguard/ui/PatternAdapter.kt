@@ -10,6 +10,8 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.finguard.R
+import com.example.finguard.accessibility.AccessibilityColors
+import com.example.finguard.accessibility.SemanticSymbols
 import com.example.finguard.data.local.entities.PatternEntity
 import org.json.JSONArray
 
@@ -44,7 +46,7 @@ class PatternAdapter(
             itemView.setOnClickListener { onItemClick(pattern) }
 
             tvPatternType.text = pattern.patternType.replace("_", " ")
-            tvSeverityBadge.text = pattern.severity
+            tvSeverityBadge.text = "${SemanticSymbols.forSeverity(pattern.severity)} ${pattern.severity}"
             tvStatus.text = "Status: ${pattern.status}"
             
             val confPercent = (pattern.confidence * 100).toInt()
@@ -68,15 +70,14 @@ class PatternAdapter(
                 tvSenderCount.text = "Involved senders: Unknown"
             }
 
-            // Severity color
-            val colorRes = when (pattern.severity) {
-                "CRITICAL" -> R.color.outcome_fraud
-                "HIGH" -> R.color.outcome_fraud
-                "MEDIUM" -> R.color.outcome_suspicious
-                else -> R.color.outcome_safe
+            // Severity color (colour-blind aware — see AccessibilityColors)
+            val severityColor = when (pattern.severity) {
+                "CRITICAL", "HIGH" -> AccessibilityColors.danger(itemView.context)
+                "MEDIUM" -> AccessibilityColors.warning(itemView.context)
+                else -> AccessibilityColors.safe(itemView.context)
             }
             tvSeverityBadge.setTextColor(itemView.context.getColor(R.color.text_primary))
-            tvSeverityBadge.backgroundTintList = itemView.context.getColorStateList(colorRes)
+            tvSeverityBadge.backgroundTintList = android.content.res.ColorStateList.valueOf(severityColor)
         }
     }
 

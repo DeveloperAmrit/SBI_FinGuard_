@@ -51,6 +51,7 @@
     <string name="home_nav_guard">Guard</string>
     <string name="home_nav_learn">Learn</string>
     <string name="home_nav_more">More</string>
+    <string name="dal_accessibility_desc">FinGuard Guard uses this to cover UPI &amp; banking apps with a block screen when a scam is detected, and to detect your emergency gesture. It does not read or collect your screen content.</string>
     <string name="home_days_streak">%d Days Active Streak</string>
     <string name="home_just_now">just now</string>
     <string name="home_mins_ago">%d mins ago</string>

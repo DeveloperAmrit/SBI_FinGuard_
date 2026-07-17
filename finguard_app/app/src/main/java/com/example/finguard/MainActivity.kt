@@ -61,6 +61,14 @@ class MainActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.example.finguard.accessibility.AppTheme.applyColorBlind(this)
+
+        // Auth gate: no session → go to the login screen (bank OTP sign-in).
+        if (!com.example.finguard.data.auth.AuthManager.isLoggedIn(this)) {
+            startActivity(Intent(this, com.example.finguard.ui.auth.LoginActivity::class.java))
+            finish()
+            return
+        }
 
         // Draw edge-to-edge: header gradient extends behind status bar
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -123,6 +131,21 @@ class MainActivity : BaseActivity() {
     override fun onResume() {
         super.onResume()
         loadDashboardData()
+        updateHygieneScore()
+    }
+
+    /**
+     * Surface the NAE Cyber Hygiene Score (earned in the Learn Center quizzes) in
+     * the Home header. Read fresh each time so it reflects quizzes just answered.
+     */
+    private fun updateHygieneScore() {
+        val learnPrefs = getSharedPreferences("finguard_learn_prefs", android.content.Context.MODE_PRIVATE)
+        val score = learnPrefs.getInt("score", 0)
+        val tv = findViewById<TextView>(R.id.tvHygieneScore) ?: return
+        tv.text = "Hygiene: $score"
+        tv.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_shield, 0, 0, 0)
+        tv.compoundDrawablePadding = 12
+        tv.setBackgroundResource(if (score >= 0) R.drawable.bg_hygiene_green else R.drawable.bg_hygiene_red)
     }
 
     // ── Greeting based on time of day ──────────────────────────────
@@ -220,15 +243,47 @@ class MainActivity : BaseActivity() {
         navView.setNavigationItemSelectedListener { menuItem ->
             when (menuItem.itemId) {
                 R.id.nav_drawer_home -> { /* Already on home, do nothing */ }
-                R.id.nav_profile -> Toast.makeText(this, "Profile clicked", Toast.LENGTH_SHORT).show()
+                R.id.nav_profile -> showProfile()
                 R.id.nav_ase_logs -> startActivity(Intent(this, AseLogsActivity::class.java))
                 R.id.nav_poe_logs -> startActivity(Intent(this, PoePatternListActivity::class.java))
                 R.id.nav_uhe_logs -> startActivity(Intent(this, UheLogsActivity::class.java))
-                R.id.nav_settings -> Toast.makeText(this, "Settings clicked", Toast.LENGTH_SHORT).show()
+                R.id.nav_settings -> startActivity(Intent(this, com.example.finguard.ui.accessibility.AccessibilitySettingsActivity::class.java))
+                R.id.nav_demo -> startActivity(Intent(this, com.example.finguard.ui.demo.DemoControlActivity::class.java))
+                R.id.nav_logout -> confirmLogout()
             }
             drawerLayout.closeDrawer(GravityCompat.START)
             true
         }
+    }
+
+    // ── Account / session ──────────────────────────────────────────
+
+    private fun showProfile() {
+        val s = com.example.finguard.data.auth.AuthManager.current(this)
+        val msg = if (s == null) "Not signed in." else buildString {
+            append(s.fullName ?: "Account holder"); append("\n")
+            append("Account: ****"); append(s.accountNumber.takeLast(4)); append("\n")
+            s.mobileNumber?.let { append("Mobile: "); append(it) }
+        }
+        AlertDialog.Builder(this).setTitle("Profile").setMessage(msg)
+            .setPositiveButton("OK", null).show()
+    }
+
+    private fun confirmLogout() {
+        AlertDialog.Builder(this)
+            .setTitle("Sign out?")
+            .setMessage("You'll need your account number and an OTP to sign back in. " +
+                "Background protection keeps running on this device.")
+            .setPositiveButton("Sign out") { _, _ ->
+                com.example.finguard.data.auth.AuthManager.clear(this)
+                // Detach the account from the DAL and lift any active lock.
+                com.example.finguard.engine.dal.DalConfig.setAccountNumber(this, null)
+                com.example.finguard.engine.dal.DalController.releaseLock(this, source = "USER")
+                startActivity(Intent(this, com.example.finguard.ui.auth.LoginActivity::class.java))
+                finish()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     // ── Dashboard data from Room DB ────────────────────────────────
@@ -291,30 +346,21 @@ class MainActivity : BaseActivity() {
                     tvLastScan.text = getString(R.string.home_last_scan, "No scans yet")
                 }
 
-                // Update security score based on data
+                // Update security score based on data (colour-blind-aware palette)
                 val score = calculateSecurityScore(fraudCount, suspiciousCount)
                 val tvScore = findViewById<TextView>(R.id.tvSecurityScore)
                 tvScore.text = score.toString()
+                val pal = com.example.finguard.accessibility.AccessibilityColors.palette(this@MainActivity)
                 tvScore.setTextColor(
-                    getColor(
-                        when {
-                            score >= 80 -> R.color.status_safe_green
-                            score >= 50 -> R.color.status_warn_amber
-                            else -> R.color.status_danger_red
-                        }
-                    )
+                    when {
+                        score >= 80 -> pal.safe
+                        score >= 50 -> pal.warning
+                        else -> pal.danger
+                    }
                 )
-                
-                // Update hygiene score badge
-                val tvHygieneScore = findViewById<TextView>(R.id.tvHygieneScore)
-                tvHygieneScore.text = "Hygiene: $score"
-                tvHygieneScore.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_shield, 0, 0, 0)
-                tvHygieneScore.compoundDrawablePadding = 12
-                if (score > 70) {
-                    tvHygieneScore.setBackgroundResource(R.drawable.bg_hygiene_green)
-                } else {
-                    tvHygieneScore.setBackgroundResource(R.drawable.bg_hygiene_red)
-                }
+                // The Cyber Hygiene badge (tvHygieneScore) reflects the NAE quiz score
+                // and is owned by updateHygieneScore() (refreshed on resume).
+                updateHygieneScore()
 
                 // Update live alerts with real data
                 updateLiveAlerts(fraudCount, suspiciousCount)

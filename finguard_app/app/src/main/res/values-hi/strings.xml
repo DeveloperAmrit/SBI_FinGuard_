@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">फिनगार्ड ऐप</string>
+    <string name="ase_logs_title">ASE पाइपलाइन मॉनिटर</string>
+    <string name="ase_logs_subtitle">लाइव एंटी-स्कैम इंजन गतिविधि</string>
+    <string name="btn_clear_logs">लॉग साफ़ करें</string>
+    <string name="btn_inject_test">टेस्ट SMS भेजें</string>
+    <string name="btn_inject_fraud">फ्रॉड SMS भेजें</string>
+    <string name="btn_open_logs">ASE लॉग देखें</string>
+    <string name="no_logs">अभी तक कोई पाइपलाइन गतिविधि नहीं।\nशुरू करने के लिए SMS भेजें या \'टेस्ट SMS भेजें\' पर टैप करें।</string>
+
+    <!-- ── UHE (User Health Engine) Monitor ──────────────────────────────── -->
+    <string name="uhe_logs_title">UHE हेल्थ मॉनिटर</string>
+    <string name="uhe_logs_subtitle">लाइव ऑन-डिवाइस असुरक्षा विश्लेषण</string>
+    <string name="btn_inject_distress">डिस्ट्रेस भेजें</string>
+    <string name="btn_inject_normal">सामान्य भेजें</string>
+    <string name="no_uhe_logs">अभी तक कोई UHE गतिविधि नहीं।\nपाइपलाइन चलाने के लिए \'डिस्ट्रेस भेजें\' या \'सामान्य भेजें\' पर टैप करें।</string>
+    <string name="log_count">%d इवेंट</string>
+    <string name="filter_all">सभी</string>
+    <string name="filter_capture">कैप्चर</string>
+    <string name="filter_l2">फ़िल्टर</string>
+    <string name="filter_l3">पहचान</string>
+    <string name="filter_l4">URL</string>
+    <string name="filter_l5">AI/नीति</string>
+
+    <!-- ── Home Page Strings ──────────────────────────────────────── -->
+    <string name="home_finguard">फिनगार्ड</string>
+    <string name="home_subtitle">सक्रिय ख़तरा सुरक्षा</string>
+    <string name="home_greeting_morning">सुप्रभात</string>
+    <string name="home_greeting_afternoon">नमस्कार</string>
+    <string name="home_greeting_evening">शुभ संध्या</string>
+    <string name="home_protected">आप सुरक्षित हैं!</string>
+    <string name="home_ai_engine_active">AI इंजन: सक्रिय</string>
+    <string name="home_last_scan">अंतिम स्कैन: %s</string>
+    <string name="home_risk_low">जोखिम: कम</string>
+    <string name="home_risk_medium">जोखिम: मध्यम</string>
+    <string name="home_risk_high">जोखिम: अधिक</string>
+    <string name="home_threats_blocked">%d ख़तरे रोके गए</string>
+    <string name="home_quick_actions">त्वरित कार्य</string>
+    <string name="home_scan">स्कैन</string>
+    <string name="home_report">रिपोर्ट</string>
+    <string name="home_family">परिवार</string>
+    <string name="home_emergency">आपातकाल</string>
+    <string name="home_live_alerts">लाइव अलर्ट</string>
+    <string name="home_see_ai">AI देखें</string>
+    <string name="home_security_score">आपका सुरक्षा स्कोर</string>
+    <string name="home_score_title">आपका साइबर हाइजीन स्कोर कार्ड!</string>
+    <string name="home_score_subtitle">अपना स्कोर कैसे बढ़ाएँ? और पढ़ें।</string>
+    <string name="home_nav_home">होम</string>
+    <string name="home_nav_scan">स्कैन</string>
+    <string name="home_nav_guard">गार्ड</string>
+    <string name="home_nav_learn">सीखें</string>
+    <string name="home_nav_more">और</string>
+    <string name="dal_accessibility_desc">स्कैम का पता चलने पर फिनगार्ड गार्ड इसका उपयोग UPI और बैंकिंग ऐप्स पर एक ब्लॉक स्क्रीन दिखाने और आपके आपातकालीन जेस्चर को पहचानने के लिए करता है। यह आपकी स्क्रीन की सामग्री को नहीं पढ़ता या एकत्र नहीं करता।</string>
+    <string name="home_days_streak">%d दिन सक्रिय स्ट्रीक</string>
+    <string name="home_just_now">अभी अभी</string>
+    <string name="home_mins_ago">%d मिनट पहले</string>
+</resources>
