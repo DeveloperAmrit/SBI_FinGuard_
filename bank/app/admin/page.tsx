@@ -34,12 +34,12 @@ export default function AdminPage() {
   async function load() {
     setMsg(null);
     const h = { "x-admin-key": key };
-    const res = await fetch("/api/admin/accounts", { headers: h });
+    const res = await fetch("/api/admin/accounts", { headers: h, cache: "no-store" });
     const json = await res.json();
     if (!res.ok) return setMsg(json.error?.message ?? "Failed");
     setAccounts(json.data.accounts);
 
-    const tx = await fetch("/api/admin/transactions", { headers: h });
+    const tx = await fetch("/api/admin/transactions", { headers: h, cache: "no-store" });
     const txj = await tx.json();
     if (tx.ok) setTxns(txj.data.transactions);
 

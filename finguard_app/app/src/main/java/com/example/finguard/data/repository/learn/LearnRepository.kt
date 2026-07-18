@@ -1,8 +1,12 @@
 package com.example.finguard.data.repository.learn
 
 import android.util.Log
+import com.example.finguard.BuildConfig
 import com.example.finguard.data.remote.ApiClient
-import kotlinx.coroutines.delay
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
 
 data class Mcq(
     val id: String,
@@ -108,10 +112,136 @@ class LearnRepository {
         )
     }
 
+    /**
+     * Fetch financial-awareness **YouTube Shorts** for the Learn center.
+     *
+     * Three tiers, in order, so the tab always has fresh, playable content:
+     *   1. **YouTube Data API v3 search** — only if [BuildConfig.YOUTUBE_API_KEY]
+     *      is configured. Targets short videos about fraud / financial safety.
+     *   2. **Public channel RSS feed** — no API key needed. Pulls the latest
+     *      uploads from a financial-awareness channel (RBI by default) straight
+     *      from YouTube's Atom feed and keeps the awareness-related ones.
+     *   3. **Curated fallback** — bundled list, used only when the device is
+     *      offline or YouTube is unreachable.
+     */
     suspend fun fetchShorts(): List<ShortVideo> {
-        delay(500)
+        // Tier 1 — Data API search (best: real Shorts, topical query)
+        if (BuildConfig.YOUTUBE_API_KEY.isNotBlank()) {
+            val viaApi = runCatching { fetchShortsFromDataApi() }
+                .onFailure { Log.w("LearnRepository", "YouTube Data API failed: ${it.message}") }
+                .getOrDefault(emptyList())
+            if (viaApi.isNotEmpty()) return viaApi
+        }
+
+        // Tier 2 — channel RSS feed (no key required)
+        val viaRss = runCatching { fetchShortsFromRss(BuildConfig.YOUTUBE_AWARENESS_CHANNEL_ID) }
+            .onFailure { Log.w("LearnRepository", "YouTube RSS fetch failed: ${it.message}") }
+            .getOrDefault(emptyList())
+        if (viaRss.isNotEmpty()) return viaRss
+
+        // Tier 3 — bundled fallback
+        Log.w("LearnRepository", "Falling back to bundled shorts")
+        return fallbackShorts()
+    }
+
+    private val awarenessKeywords = listOf(
+        "fraud", "scam", "phishing", "kyc", "otp", "cyber", "safe", "safety",
+        "aware", "awareness", "digital", "upi", "loan", "secure", "protect",
+        "banking", "money", "financial", "beware", "alert"
+    )
+
+    /** YouTube Data API v3 search for short financial-awareness videos. */
+    private fun fetchShortsFromDataApi(): List<ShortVideo> {
+        val query = URLEncoder.encode("financial fraud awareness safety tips", "UTF-8")
+        val url = "https://www.googleapis.com/youtube/v3/search?part=snippet&type=video" +
+            "&videoDuration=short&maxResults=20&relevanceLanguage=en&safeSearch=strict" +
+            "&q=$query&key=${BuildConfig.YOUTUBE_API_KEY}"
+
+        val json = httpGet(url) ?: return emptyList()
+        val items = JSONObject(json).optJSONArray("items") ?: return emptyList()
+        val out = mutableListOf<ShortVideo>()
+        for (i in 0 until items.length()) {
+            val item = items.optJSONObject(i) ?: continue
+            val videoId = item.optJSONObject("id")?.optString("videoId").orEmpty()
+            val title = item.optJSONObject("snippet")?.optString("title").orEmpty()
+                .let { decodeHtml(it) }
+            if (videoId.isNotBlank() && title.isNotBlank()) {
+                out.add(ShortVideo("yt_$videoId", title, videoId))
+            }
+        }
+        return out
+    }
+
+    /**
+     * Parse a channel's public Atom feed
+     * (`https://www.youtube.com/feeds/videos.xml?channel_id=…`). Requires no API
+     * key. Keeps awareness-related titles; if none match, returns the latest few.
+     */
+    private fun fetchShortsFromRss(channelId: String): List<ShortVideo> {
+        if (channelId.isBlank()) return emptyList()
+        val xml = httpGet("https://www.youtube.com/feeds/videos.xml?channel_id=$channelId")
+            ?: return emptyList()
+
+        // Each <entry> carries <yt:videoId>ID</yt:videoId> and <title>…</title>.
+        val entryRegex = Regex("<entry>(.*?)</entry>", RegexOption.DOT_MATCHES_ALL)
+        val idRegex = Regex("<yt:videoId>(.*?)</yt:videoId>")
+        val titleRegex = Regex("<title>(.*?)</title>")
+
+        val all = mutableListOf<ShortVideo>()
+        for (match in entryRegex.findAll(xml)) {
+            val block = match.groupValues[1]
+            val videoId = idRegex.find(block)?.groupValues?.get(1)?.trim().orEmpty()
+            val title = titleRegex.find(block)?.groupValues?.get(1)?.trim()?.let { decodeHtml(it) }.orEmpty()
+            if (videoId.isNotBlank() && title.isNotBlank()) {
+                all.add(ShortVideo("yt_$videoId", title, videoId))
+            }
+        }
+        if (all.isEmpty()) return emptyList()
+
+        val awareness = all.filter { v ->
+            val t = v.title.lowercase()
+            awarenessKeywords.any { t.contains(it) }
+        }
+        return (if (awareness.isNotEmpty()) awareness else all).take(15)
+    }
+
+    /** Minimal blocking HTTP GET; returns the body or null on any failure. */
+    private fun httpGet(urlStr: String): String? {
+        var conn: HttpURLConnection? = null
+        return try {
+            conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 8000
+                readTimeout = 8000
+                setRequestProperty("Accept", "application/json, text/xml, */*")
+            }
+            if (conn.responseCode in 200..299) {
+                conn.inputStream.bufferedReader().use { it.readText() }
+            } else {
+                Log.w("LearnRepository", "HTTP ${conn.responseCode} for $urlStr")
+                null
+            }
+        } catch (e: Exception) {
+            Log.w("LearnRepository", "httpGet error: ${e.message}")
+            null
+        } finally {
+            conn?.disconnect()
+        }
+    }
+
+    /** Unescape the handful of XML/HTML entities that appear in YouTube titles. */
+    private fun decodeHtml(s: String): String = s
+        .replace("&amp;", "&")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&apos;", "'")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+
+    // Bundled offline fallback shorts (used only when YouTube is unreachable).
+    private fun fallbackShorts(): List<ShortVideo> {
         return listOf(
-            ShortVideo("short_1", "How to Spot a Phishing Scam", "b_hJkC85fR0"), // Sample video ID
+            ShortVideo("short_1", "How to Spot a Phishing Scam", "b_hJkC85fR0"),
             ShortVideo("short_2", "Avoid KYC Fraud", "3oI03nN7K2M"),
             ShortVideo("short_3", "Protect Your Passwords", "o-b0-0Yy_vQ")
         )

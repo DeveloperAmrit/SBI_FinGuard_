@@ -28,6 +28,7 @@ export default function DashboardPage() {
   const [acct, setAcct] = useState<Account | null>(null);
   const [txns, setTxns] = useState<Txn[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
+  const [msgErr, setMsgErr] = useState(false);
 
   const [amount, setAmount] = useState("");
   const [channel, setChannel] = useState("UPI");
@@ -35,14 +36,20 @@ export default function DashboardPage() {
 
   const load = useCallback(async (t: string, accountNumber: string) => {
     const h = { Authorization: `Bearer ${t}` };
-    const a = await fetch(`/api/accounts/${accountNumber}`, { headers: h });
+    // `cache: "no-store"` is essential: without it the browser serves a cached
+    // copy of these GETs, so the balance/transactions never refresh after a
+    // credit/debit even though the server returns fresh data.
+    const a = await fetch(`/api/accounts/${accountNumber}`, { headers: h, cache: "no-store" });
     const aj = await a.json();
     if (!a.ok) {
       setMsg(aj.error?.message ?? "Session expired");
       return;
     }
     setAcct(aj.data);
-    const x = await fetch(`/api/accounts/${accountNumber}/transactions`, { headers: h });
+    const x = await fetch(`/api/accounts/${accountNumber}/transactions`, {
+      headers: h,
+      cache: "no-store",
+    });
     const xj = await x.json();
     if (x.ok) setTxns(xj.data.transactions);
   }, []);
@@ -61,31 +68,46 @@ export default function DashboardPage() {
   async function act(kind: "credit" | "debit" | "transfer") {
     if (!token || !acct) return;
     setMsg(null);
+    setMsgErr(false);
     const amt = Number(amount);
-    if (!amt || amt <= 0) return setMsg("Enter a valid amount");
+    if (!amt || amt <= 0) {
+      setMsgErr(true);
+      return setMsg("Enter a valid amount");
+    }
     const h = { "Content-Type": "application/json", Authorization: `Bearer ${token}` };
     let res: Response;
-    if (kind === "transfer") {
-      res = await fetch(`/api/transactions/transfer`, {
-        method: "POST",
-        headers: h,
-        body: JSON.stringify({ from: acct.accountNumber, to: toAcct, amount: amt, channel }),
-      });
-    } else {
-      res = await fetch(`/api/accounts/${acct.accountNumber}/${kind}`, {
-        method: "POST",
-        headers: h,
-        body: JSON.stringify({ amount: amt, channel, description: `${kind} via ${channel}` }),
-      });
+    try {
+      if (kind === "transfer") {
+        res = await fetch(`/api/transactions/transfer`, {
+          method: "POST",
+          headers: h,
+          body: JSON.stringify({ from: acct.accountNumber, to: toAcct, amount: amt, channel }),
+        });
+      } else {
+        res = await fetch(`/api/accounts/${acct.accountNumber}/${kind}`, {
+          method: "POST",
+          headers: h,
+          body: JSON.stringify({ amount: amt, channel, description: `${kind} via ${channel}` }),
+        });
+      }
+    } catch (e) {
+      // Couldn't even reach the bank server (wrong URL, server down, network).
+      console.error("[bank dashboard] request failed:", e);
+      setMsgErr(true);
+      setMsg("Cannot reach the bank server. Is it running and reachable on this network?");
+      return;
     }
-    const json = await res.json();
+    const json = await res.json().catch(() => ({} as Record<string, never>));
     if (!res.ok) {
+      console.error("[bank dashboard] action failed:", res.status, json?.error);
+      setMsgErr(true);
       setMsg(
         json.error?.code === "SERVICE_LOCKED"
           ? `Blocked: ${channel} is locked by FinGuard DAL.`
-          : json.error?.message ?? "Failed"
+          : json.error?.message ?? `Failed (HTTP ${res.status}).`
       );
     } else {
+      setMsgErr(false);
       setMsg(`${kind} successful.`);
       setAmount("");
     }
@@ -170,7 +192,11 @@ export default function DashboardPage() {
             Transfer
           </button>
         </div>
-        {msg && <p className="text-sm text-slate-600">{msg}</p>}
+        {msg && (
+          <p className={`text-sm ${msgErr ? "text-red-600 font-medium" : "text-slate-600"}`}>
+            {msg}
+          </p>
+        )}
       </div>
 
       <div className="rounded-xl bg-white p-6 shadow-sm">

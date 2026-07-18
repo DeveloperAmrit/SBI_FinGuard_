@@ -208,15 +208,16 @@ class PolicyEngineWorker(
                     dao.updateCommunication(updated)
 
                     // ── Warn the user (the missing ASE user-facing alert) ──
+                    // Only FRAUD-classified messages raise a notification. Warning-type
+                    // (SUSPICIOUS, i.e. AI_SUSPICIOUS) messages are still recorded and
+                    // shown in the ASE logs, but deliberately do NOT notify the user —
+                    // reserving alerts for high-confidence fraud only.
                     when (updated.finalClassification) {
                         "FRAUD" -> com.example.finguard.util.FraudNotifier.notify(
                             applicationContext, message.type, message.senderId, "FRAUD",
                             output.reason
                         )
-                        "SUSPICIOUS" -> com.example.finguard.util.FraudNotifier.notify(
-                            applicationContext, message.type, message.senderId, "SUSPICIOUS",
-                            output.reason
-                        )
+                        // "SUSPICIOUS" -> intentionally not notified (warning-type)
                     }
                     totalProcessed++
                 }

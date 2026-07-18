@@ -80,11 +80,16 @@ class MainActivity : BaseActivity() {
 
         // Dynamically apply status bar inset as padding on the header
         val headerBar = findViewById<RelativeLayout>(R.id.headerBar)
+        val headerBasePaddingTop = headerBar.paddingTop
         ViewCompat.setOnApplyWindowInsetsListener(headerBar) { view, insets ->
             val statusBarHeight = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+            val cutoutHeight = insets.getInsets(WindowInsetsCompat.Type.displayCutout()).top
+            // Clear the status bar AND any display cutout (notch / punch-hole / dynamic island),
+            // then add breathing room scaled to screen density.
+            val breathingRoom = (12 * resources.displayMetrics.density).toInt()
             view.setPadding(
                 view.paddingLeft,
-                statusBarHeight + 16,  // status bar + extra breathing room
+                maxOf(statusBarHeight, cutoutHeight) + headerBasePaddingTop + breathingRoom,
                 view.paddingRight,
                 view.paddingBottom
             )

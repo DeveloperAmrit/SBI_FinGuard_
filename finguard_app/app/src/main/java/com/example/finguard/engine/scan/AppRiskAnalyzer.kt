@@ -42,6 +42,16 @@ object AppRiskAnalyzer {
         val apkPath: String? = null
     )
 
+    /** Official Play-Store package for the real SBI YONO app. */
+    const val OFFICIAL_YONO_PACKAGE = "com.sbi.lotusintouch"
+
+    /**
+     * Label tokens the SBI YONO brand is known by. If an app's LABEL contains any
+     * of these but it is NOT the official [OFFICIAL_YONO_PACKAGE], it is almost
+     * certainly a YONO impersonator.
+     */
+    private val yonoBrandTokens = listOf("yono", "sbi yono", "yono sbi", "yono lite", "sbi anywhere")
+
     private val officialBankingApps = mapOf(
         "com.sbi.lotusintouch" to "SBI YONO",
         "com.sbi.SBIFreedomPlus" to "SBI Freedom",
@@ -126,6 +136,97 @@ object AppRiskAnalyzer {
         return try {
             analyzeInstalled(context, pm, pm.getApplicationInfo(packageName, PackageManager.GET_META_DATA))
         } catch (_: PackageManager.NameNotFoundException) { null }
+    }
+
+    /** Overall outcome of a dedicated Fake SBI YONO sweep. */
+    enum class YonoVerdict {
+        NO_YONO_FOUND,   // Nothing that looks like YONO is installed
+        GENUINE_ONLY,    // Only the official, Play-Store-installed YONO is present
+        FAKE_DETECTED    // One or more fake / impersonating YONO apps found
+    }
+
+    data class YonoScanResult(
+        val verdict: YonoVerdict,
+        val headline: String,
+        /** Every installed app that referenced the YONO/SBI brand, with its risk. */
+        val candidates: List<AppScanResult>,
+        /** Subset of [candidates] judged to be fake / impersonating YONO. */
+        val fakes: List<AppScanResult>,
+        /** The genuine YONO result, if the real app is installed and clean. */
+        val genuine: AppScanResult?
+    )
+
+    /**
+     * Dedicated **Fake SBI YONO** detector.
+     *
+     * Sweeps every installed app, isolates anything that references the SBI / YONO
+     * brand (by label OR package), and classifies each as genuine or fake. An app
+     * is treated as a YONO impersonator when any of these hold:
+     *   • its label mentions YONO but its package is NOT [OFFICIAL_YONO_PACKAGE];
+     *   • it uses the official YONO package but was sideloaded (repackaged clone);
+     *   • its package carries a known malicious YONO fragment (fakeyono, yono.mod…);
+     *   • the shared risk engine already marked it a fake banking app.
+     */
+    fun scanForFakeYono(context: Context): YonoScanResult {
+        val pm = context.packageManager
+        val candidates = pm.getInstalledApplications(PackageManager.GET_META_DATA)
+            .filter { app ->
+                val label = try { pm.getApplicationLabel(app).toString().lowercase() } catch (_: Exception) { "" }
+                val pkg = app.packageName.lowercase()
+                yonoBrandTokens.any { label.contains(it) } ||
+                    label.contains("yono") || pkg.contains("yono") ||
+                    app.packageName == OFFICIAL_YONO_PACKAGE ||
+                    (label.contains("sbi") && pkg.contains("yono"))
+            }
+            .mapNotNull { app -> try { analyzeInstalled(context, pm, app) } catch (_: Exception) { null } }
+            .sortedByDescending { it.riskLevel.ordinal }
+
+        val fakes = candidates.filter { isYonoImpersonator(it) }
+        val genuine = candidates.firstOrNull {
+            it.packageName == OFFICIAL_YONO_PACKAGE && !it.isFakeBankingApp && !it.isSideloaded
+        }
+
+        val verdict = when {
+            fakes.isNotEmpty() -> YonoVerdict.FAKE_DETECTED
+            genuine != null -> YonoVerdict.GENUINE_ONLY
+            else -> YonoVerdict.NO_YONO_FOUND
+        }
+
+        val headline = when (verdict) {
+            YonoVerdict.FAKE_DETECTED ->
+                "🚨 Fake SBI YONO app detected — do NOT open it or enter your details!"
+            YonoVerdict.GENUINE_ONLY ->
+                "✅ Only the genuine SBI YONO (from Play Store) is installed."
+            YonoVerdict.NO_YONO_FOUND ->
+                "ℹ️ No SBI YONO app found on this device."
+        }
+
+        return YonoScanResult(verdict, headline, candidates, fakes, genuine)
+    }
+
+    /**
+     * Classifies a single scan result specifically as a YONO impersonator or not.
+     * Also usable on [analyzeApk] output to vet a downloaded YONO .apk before install.
+     */
+    fun isYonoImpersonator(result: AppScanResult): Boolean {
+        val label = result.appName.lowercase()
+        val pkg = result.packageName.lowercase()
+
+        // Uses the real YONO package but was sideloaded → repackaged clone.
+        if (result.packageName == OFFICIAL_YONO_PACKAGE) return result.isSideloaded
+
+        // Label claims YONO/SBI but it isn't the official package.
+        val claimsYono = yonoBrandTokens.any { label.contains(it) } || label.contains("yono")
+        val claimsSbiBank = label.contains("sbi") && (label.contains("bank") || label.contains("yono"))
+        if (claimsYono || claimsSbiBank) return true
+
+        // Malicious YONO-flavoured package fragments.
+        if (listOf("fakeyono", "sbiyono", "yono.mod", "yono.free", "sbi.hack").any { pkg.contains(it) }) {
+            return true
+        }
+
+        // Fall back to the shared engine's fake-banking judgment.
+        return result.isFakeBankingApp
     }
 
     /**

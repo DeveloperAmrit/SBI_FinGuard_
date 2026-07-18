@@ -61,6 +61,7 @@ class UheLogsActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_uhe_logs)
+        applyEdgeToEdgeInsets()
         setupCommonNavigation()
 
         recyclerLogs      = findViewById(R.id.recyclerLogs)

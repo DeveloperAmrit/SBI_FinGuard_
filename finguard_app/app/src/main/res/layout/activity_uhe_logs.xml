@@ -103,8 +103,13 @@
                     android:text="@string/btn_clear_logs"
                     android:textColor="@color/text_secondary"
                     android:textSize="11sp"
+                    android:minWidth="0dp"
                     android:paddingStart="8dp"
                     android:paddingEnd="8dp"
+                    android:insetLeft="0dp"
+                    android:insetRight="0dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
                     app:iconTint="@color/text_secondary" />
             </LinearLayout>
 

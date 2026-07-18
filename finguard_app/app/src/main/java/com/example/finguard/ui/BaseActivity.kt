@@ -5,6 +5,9 @@ import android.os.Bundle
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.GravityCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.drawerlayout.widget.DrawerLayout
 import com.example.finguard.MainActivity
 import com.example.finguard.R
@@ -25,6 +28,46 @@ open class BaseActivity : AppCompatActivity() {
         // Layer the colour-blind palette overlay before the subclass inflates its
         // layout, so every ?attr/color* in this screen resolves to the safe palette.
         AppTheme.applyColorBlind(this)
+    }
+
+    /**
+     * Draws the screen edge-to-edge and offsets the shared header/bottom-nav so
+     * they clear the status bar (incl. display cutout / notch) and the gesture
+     * navigation bar. Call in onCreate() AFTER setContentView().
+     *
+     * MainActivity handles its own insets inline, so it must NOT call this.
+     */
+    protected fun applyEdgeToEdgeInsets() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+
+        findViewById<View>(R.id.headerBar)?.let { header ->
+            val basePadding = header.paddingTop
+            ViewCompat.setOnApplyWindowInsetsListener(header) { view, insets ->
+                val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+                val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
+                view.setPadding(
+                    view.paddingLeft,
+                    maxOf(bars.top, cutout.top) + basePadding,
+                    view.paddingRight,
+                    view.paddingBottom
+                )
+                insets
+            }
+        }
+
+        findViewById<View>(R.id.bottomNav)?.let { nav ->
+            val basePadding = nav.paddingBottom
+            ViewCompat.setOnApplyWindowInsetsListener(nav) { view, insets ->
+                val navBar = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+                view.setPadding(
+                    view.paddingLeft,
+                    view.paddingTop,
+                    view.paddingRight,
+                    basePadding + navBar
+                )
+                insets
+            }
+        }
     }
 
     /**

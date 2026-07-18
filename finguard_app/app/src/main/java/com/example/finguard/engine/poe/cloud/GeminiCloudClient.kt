@@ -17,13 +17,13 @@ import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
 /**
- * REST client for Gemini 2.0 Flash-Lite API.
+ * REST client for Gemini 2.5 Flash-Lite API.
  *
  * Sends anonymized evidence prompts and receives structured JSON verdicts.
  *
  * ## API Endpoint
  * ```
- * POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent
+ * POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent
  * ```
  *
  * ## Auth
@@ -43,7 +43,7 @@ object GeminiCloudClient {
     private const val API_TIMEOUT_MS = 10_000L
 
     private const val BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
-    private const val MODEL = "gemini-2.0-flash-lite"
+    private const val MODEL = "gemini-2.5-flash-lite"
 
     private val httpClient = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)

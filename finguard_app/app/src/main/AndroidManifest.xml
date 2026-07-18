@@ -161,12 +161,14 @@
         <activity
             android:name=".ui.AseLogsActivity"
             android:label="ASE Monitor"
+            android:theme="@style/Theme.FinGuardApp.NoActionBar"
             android:exported="false" />
 
         <!-- ── UHE Health Monitor ─────────────────────────────────────────── -->
         <activity
             android:name=".ui.UheLogsActivity"
             android:label="UHE Monitor"
+            android:theme="@style/Theme.FinGuardApp.NoActionBar"
             android:exported="false" />
 
         <!-- ── POE Activities ─────────────────────────────────────────────── -->

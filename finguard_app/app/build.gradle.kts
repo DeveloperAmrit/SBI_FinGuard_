@@ -35,6 +35,20 @@ android {
         val sarvamKey = localProperties.getProperty("SARVAM_API_KEY")?.removeSurrounding("\"") ?: ""
         buildConfigField("String", "SARVAM_API_KEY", "\"$sarvamKey\"")
 
+        // ── YouTube Data API v3 key (optional) ───────────────────────────────
+        // If set in local.properties (YOUTUBE_API_KEY="..."), the Learn "Shorts"
+        // tab pulls fresh financial-awareness shorts via the Data API search.
+        // If left blank, the app falls back to YouTube's public channel RSS feed
+        // (no key required), so Shorts still works out of the box.
+        val youtubeKey = localProperties.getProperty("YOUTUBE_API_KEY")?.removeSurrounding("\"") ?: ""
+        buildConfigField("String", "YOUTUBE_API_KEY", "\"$youtubeKey\"")
+
+        // Channel whose RSS feed powers the key-free Shorts fallback. Defaults to
+        // the Reserve Bank of India's official financial-awareness channel.
+        val ytChannel = localProperties.getProperty("YOUTUBE_AWARENESS_CHANNEL_ID")?.removeSurrounding("\"")
+            ?: "UCIfCOl43tunZVNYafeC4RQA"
+        buildConfigField("String", "YOUTUBE_AWARENESS_CHANNEL_ID", "\"$ytChannel\"")
+
         // ── FinGuard Bank service (DAL server-side service lock) ──────────────
         // BANK_BASE_URL: emulator host alias by default (bank dev server = :4000).
         val bankBaseUrl = localProperties.getProperty("BANK_BASE_URL")?.removeSurrounding("\"")

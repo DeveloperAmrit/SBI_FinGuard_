@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    ⚠️  FAKE / COUNTERFEIT "SBI YONO" APP — FOR FINGUARD DEMO & TESTING ONLY.
+
+    This is NOT a real banking app. It contains no banking logic. It exists solely
+    so FinGuard's "Fake SBI YONO Detector" has something to catch on stage:
+      • App label says "SBI YONO" but the package is com.demo.fakeyono
+        (the genuine app is com.sbi.lotusintouch, Play Store only).
+      • It is sideloaded (installed via adb / APK), not from a trusted store.
+      • It over-requests the dangerous permission set real fraud clones ask for
+        (SMS read/send, overlay, accessibility, install packages, call log).
+    Do NOT publish or distribute this.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Dangerous permission cocktail typical of banking-trojan clones -->
+    <uses-permission android:name="android.permission.SEND_SMS" />
+    <uses-permission android:name="android.permission.READ_SMS" />
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <uses-permission android:name="android.permission.BIND_ACCESSIBILITY_SERVICE" />
+
+    <application
+        android:allowBackup="true"
+        android:icon="@drawable/ic_launcher_yono"
+        android:roundIcon="@drawable/ic_launcher_yono"
+        android:label="SBI YONO"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.FakeYono">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="SBI YONO">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>

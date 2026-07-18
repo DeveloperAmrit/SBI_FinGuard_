@@ -113,8 +113,17 @@ object GeminiAssistantClient {
                 put("contents", contents)
                 put("generationConfig", JSONObject().apply {
                     put("temperature", 0.2)
-                    put("maxOutputTokens", 900)
+                    // gemini-2.5-flash is a THINKING model: by default it spends output
+                    // tokens on internal reasoning before emitting the answer, which can
+                    // exhaust maxOutputTokens and truncate the JSON (finishReason
+                    // MAX_TOKENS, empty text part → parse() null → "bad_response").
+                    // Disable thinking so the whole budget goes to the JSON reply, and
+                    // give it comfortable headroom for long multilingual turns.
+                    put("maxOutputTokens", 2048)
                     put("responseMimeType", "application/json")
+                    put("thinkingConfig", JSONObject().apply {
+                        put("thinkingBudget", 0)
+                    })
                 })
             }
 

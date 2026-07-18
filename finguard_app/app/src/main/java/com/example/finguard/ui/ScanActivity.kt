@@ -78,6 +78,7 @@ class ScanActivity : BaseActivity() {
         setActiveNavTab(R.id.navScan)
         
         setupUrlScanner()
+        setupYonoScanner()
         setupDeviceScanner()
         setupAppScanner()
         setupDocumentScanner()
@@ -191,6 +192,70 @@ class ScanActivity : BaseActivity() {
             false
         } catch (_: Exception) {
             false
+        }
+    }
+
+    // ══════════════════════════════════════════════════════════════════
+    //  FEATURE 1b: FAKE SBI YONO DETECTOR
+    // ══════════════════════════════════════════════════════════════════
+
+    private fun setupYonoScanner() {
+        val btnScan = findViewById<MaterialButton>(R.id.btnScanYono)
+        val resultContainer = findViewById<LinearLayout>(R.id.yonoResultContainer)
+        val tvVerdict = findViewById<TextView>(R.id.tvYonoVerdict)
+        val tvDetails = findViewById<TextView>(R.id.tvYonoDetails)
+
+        btnScan.setOnClickListener {
+            btnScan.isEnabled = false
+            btnScan.text = "Scanning..."
+            resultContainer.visibility = View.GONE
+
+            lifecycleScope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    AppRiskAnalyzer.scanForFakeYono(applicationContext)
+                }
+
+                btnScan.isEnabled = true
+                btnScan.text = "Check for Fake YONO"
+                resultContainer.visibility = View.VISIBLE
+
+                tvVerdict.text = result.headline
+                when (result.verdict) {
+                    AppRiskAnalyzer.YonoVerdict.FAKE_DETECTED -> {
+                        tvVerdict.setTextColor(AccessibilityColors.danger(applicationContext))
+                        tvVerdict.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_error_circle, 0, 0, 0)
+                    }
+                    AppRiskAnalyzer.YonoVerdict.GENUINE_ONLY -> {
+                        tvVerdict.setTextColor(AccessibilityColors.safe(applicationContext))
+                        tvVerdict.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_check_circle, 0, 0, 0)
+                    }
+                    AppRiskAnalyzer.YonoVerdict.NO_YONO_FOUND -> {
+                        tvVerdict.setTextColor(AccessibilityColors.warning(applicationContext))
+                        tvVerdict.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_warning_circle, 0, 0, 0)
+                    }
+                }
+
+                // Detail lines: list each fake with its package + reasons.
+                val details = StringBuilder()
+                if (result.fakes.isNotEmpty()) {
+                    for (fake in result.fakes) {
+                        details.append("⛔ ${fake.appName}\n")
+                        details.append("      Package: ${fake.packageName}\n")
+                        details.append("      Source: ${fake.installSource}\n")
+                        fake.reasons.take(4).forEach { details.append("      • $it\n") }
+                        details.append("\n")
+                    }
+                    details.append("Uninstall this app immediately. The real SBI YONO comes only from the Google Play Store (package com.sbi.lotusintouch).")
+                } else if (result.genuine != null) {
+                    details.append("Verified: ${result.genuine.appName} (${result.genuine.packageName})\n")
+                    details.append("Install source: ${result.genuine.installSource}")
+                } else {
+                    details.append("If you use SBI YONO, install it only from the Google Play Store.")
+                }
+
+                tvDetails.text = details.toString().trimEnd()
+                tvDetails.visibility = View.VISIBLE
+            }
         }
     }
 
